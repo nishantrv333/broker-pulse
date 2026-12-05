@@ -1,0 +1,5 @@
+year,expected_field,printed_label,action
+2025,client_credits_bn,Client Margin Loans,mapped by position; validated by credits identity
+2025,margin_loans_bn,(blank),mapped by position; validated by credits identity
+2018,client_credits_bn,Client Margin Loans,mapped by position; validated by credits identity
+2018,margin_loans_bn,Client Credits Held at Broker Client Credits,mapped by position; validated by credits identity

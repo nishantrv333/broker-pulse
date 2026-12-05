@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Broker Pulse for FP Trading</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a short pitch to people who work at a broker; one idea per screen, numbers first.
+   IDEA: a broker's own homepage: dark navy, blue glow, price-ticker strip, numbered slide tabs.
+   PICTURE: each slide's one chart, big and simple, beside a two-number headline.
+   COLOUR and TYPE: near-black navy, electric blue, green up and red down as on a quote board; thin Inter headlines.
+   LAYOUT: full-height slides, text left and picture right, stacked on phones; arrow keys move between slides. */
+:root{color-scheme:dark;--bg:#06070f;--bg2:#0a0e1c;--ink:#eef2fa;--mute:#8b94aa;--line:rgba(255,255,255,.09);--card:rgba(255,255,255,.04);--blue:#009cff;--ice:#e5f8ff;--green:#26cc68;--red:#ff4d5a;--orange:#ff5a36}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:200;line-height:1.06;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,6.4vw,76px)}h2{font-size:clamp(32px,4.4vw,54px)}
+.b{color:var(--blue)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,20px)}
+.eye{display:flex;align-items:center;gap:10px;color:var(--orange);font-size:14px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;margin-bottom:18px}
+.eye svg{flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:20;background:rgba(6,7,15,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:18px;height:60px}
+.mark{flex:none;font-weight:600;font-size:20px;letter-spacing:-.02em;white-space:nowrap}.mark span{color:var(--blue)}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-left:auto;padding-left:8px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tabs a{flex:none;color:var(--mute);text-decoration:none;font-size:13px;padding:8px 9px;border-radius:8px;white-space:nowrap}
+.tabs a b{color:var(--blue);font-weight:500;margin-right:5px}.tabs a.on{color:var(--ink);background:rgba(0,156,255,.14)}
+@media(max-width:700px){.tabs a span{display:none}}
+</style>
+<div class="bar"><div class="wrap">
+  <div class="mark">broker<span>pulse</span></div>
+  <nav class="tabs" aria-label="Slides">
+    <a href="#idea"><b>01</b><span>Idea</span></a><a href="#voice"><b>02</b><span>Reviews</span></a><a href="#growth"><b>03</b><span>Growth</span></a><a href="#vol"><b>04</b><span>Volatility</span></a><a href="#acq"><b>05</b><span>Acquisition</span></a><a href="#get"><b>06</b><span>Dashboard</span></a><a href="#skills"><b>07</b><span>Skills</span></a><a href="#data"><b>08</b><span>Data</span></a><a href="#job"><b>09</b><span>The job</span></a><a href="#plan"><b>10</b><span>90 days</span></a>
+  </nav>
+</div></div>
+
+<style>
+.hero{position:relative;min-height:calc(100vh - 60px);display:flex;flex-direction:column;justify-content:center;overflow:hidden;
+ background:radial-gradient(60% 70% at 78% 62%,rgba(0,70,255,.45),transparent 70%),radial-gradient(40% 50% at 92% 20%,rgba(0,156,255,.18),transparent 70%),var(--bg)}
+.hero .wrap{position:relative;z-index:1;width:100%;padding-top:48px;padding-bottom:120px}
+.hero p.sub{font-size:clamp(18px,2vw,23px);font-weight:300;color:#cdd6e8;margin:22px 0 32px;max-width:34ch}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 30px;border-radius:42px;background:linear-gradient(90deg,#00b4ff,#0084ff);color:#fff;text-decoration:none;font-size:14px;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
+.btn:focus-visible,.tabs a:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
+.by{margin-top:26px;font-size:14px;color:var(--mute)}@media(max-width:700px){.hint{display:none}}
+.orbit{position:absolute;right:max(3vw,10px);top:50%;transform:translateY(-55%);width:min(46vw,560px);aspect-ratio:1;pointer-events:none}
+@media(max-width:860px){.orbit{opacity:.35;width:90vw;right:-25vw}}
+.tick{position:absolute;left:0;right:0;bottom:0;border-top:1px solid var(--line);background:rgba(6,7,15,.7);overflow:hidden;white-space:nowrap;font-size:15px}
+.tick div{display:inline-flex;gap:56px;padding:16px 0;animation:run 38s linear infinite}
+.tick span{color:var(--mute)}.tick b{color:var(--ink);font-weight:500;margin:0 6px}.up{color:var(--green)}.dn{color:var(--red)}
+@keyframes run{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+</style>
+<header class="hero" id="top">
+  <svg class="orbit" viewBox="0 0 400 400" aria-hidden="true">
+    <defs><radialGradient id="core" cx="50%" cy="45%"><stop offset="0" stop-color="#7fd3ff"/><stop offset=".45" stop-color="#0a7cff"/><stop offset="1" stop-color="#06124a"/></radialGradient>
+      <linearGradient id="ring" x1="0" x2="1"><stop offset="0" stop-color="#009cff" stop-opacity="0"/><stop offset=".5" stop-color="#009cff"/><stop offset="1" stop-color="#009cff" stop-opacity="0"/></linearGradient></defs>
+    <circle cx="200" cy="200" r="170" fill="none" stroke="url(#ring)" stroke-width="1"/><circle cx="200" cy="200" r="128" fill="none" stroke="rgba(255,255,255,.12)"/>
+    <circle cx="200" cy="200" r="86" fill="url(#core)"/><circle cx="200" cy="200" r="86" fill="none" stroke="rgba(229,248,255,.5)" stroke-width="1.5"/>
+    <g fill="none" stroke="#e5f8ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><polyline points="150,226 176,204 196,214 222,180 250,186"/></g>
+    <g fill="#06070f" stroke="#e5f8ff" stroke-width="2"><circle cx="250" cy="186" r="6"/></g>
+    <g font-family="Inter,sans-serif" font-size="13" fill="#cdd6e8">
+      <circle cx="58" cy="140" r="5" fill="#26cc68"/><text x="70" y="145">Acquisition</text>
+      <circle cx="300" cy="58" r="5" fill="#009cff"/><text x="312" y="63">Trading</text>
+      <circle cx="345" cy="250" r="5" fill="#26cc68"/><text x="270" y="282">Funding</text>
+      <circle cx="120" cy="340" r="5" fill="#ff4d5a"/><text x="132" y="345">Risk</text>
+      <circle cx="40" cy="262" r="5" fill="#009cff"/><text x="22" y="294">Support</text>
+    </g>
+  </svg>
+  <div class="wrap">
+    <div class="eye"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="none" stroke="currentColor"/><path d="M7 10h6m-2.5-3 3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Data Analyst proposal · Dubai</div>
+    <h1><span class="b">One clear view</span><br>of every number.</h1>
+    <p class="sub">What I would build at FP Trading, shown on real data.</p>
+    <a class="btn" href="#idea">See the findings <span aria-hidden="true">→</span></a>
+    <p class="by">Nishant Vatnal · December 2026<span class="hint"> · Use ← → to move between slides</span></p>
+  </div>
+  <div class="tick" aria-label="Headline numbers"><div>
+    <span>TRADES A DAY <b>5.16m</b><em class="up">↗ +21%</em></span><span>CLIENT ACCOUNTS <b>5.83m</b><em class="up">↗ +35%</em></span><span>TRADES PER ACCOUNT <em class="dn">↘ −11%</em></span><span>MARGIN LOANS <b>$91.8bn</b><em class="dn">↘ −$15.0bn</em></span><span>LOW-RATED REVIEWS ANSWERED <b>1 of 6</b><em class="dn">↘</em></span><span>CFD PEER PAYBACK <b>2.0 months</b><em class="up">↗</em></span>
+    <span>TRADES A DAY <b>5.16m</b><em class="up">↗ +21%</em></span><span>CLIENT ACCOUNTS <b>5.83m</b><em class="up">↗ +35%</em></span><span>TRADES PER ACCOUNT <em class="dn">↘ −11%</em></span><span>MARGIN LOANS <b>$91.8bn</b><em class="dn">↘ −$15.0bn</em></span><span>LOW-RATED REVIEWS ANSWERED <b>1 of 6</b><em class="dn">↘</em></span><span>CFD PEER PAYBACK <b>2.0 months</b><em class="up">↗</em></span>
+  </div></div>
+</header>
+
+<style>
+.slide{min-height:calc(100vh - 60px);display:flex;align-items:center;padding:72px 0;border-top:1px solid var(--line)}
+.slide:nth-of-type(even){background:radial-gradient(50% 60% at 85% 50%,rgba(0,70,255,.16),transparent 70%),var(--bg2)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(28px,5vw,72px);align-items:center;width:100%}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.slide{min-height:auto}}
+.lede{font-size:clamp(17px,1.6vw,20px);font-weight:300;color:#cdd6e8;margin:18px 0 0;max-width:40ch}
+.nums{display:flex;flex-wrap:wrap;gap:16px;margin-top:28px}
+.num{flex:1 1 180px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.num strong{display:block;font-size:clamp(30px,3.4vw,46px);font-weight:300;line-height:1.05;white-space:nowrap}
+.num span{font-size:14px;color:var(--mute)}
+.do{display:flex;gap:12px;align-items:flex-start;margin-top:26px;padding:16px 18px;border-radius:14px;background:rgba(38,204,104,.08);border:1px solid rgba(38,204,104,.35);font-size:16px}
+.do b{color:var(--green);white-space:nowrap;min-width:3.4em}
+.src{font-size:13px;color:var(--mute);margin-top:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,2.5vw,30px)}
+.panel h3{font-weight:400;font-size:17px;margin:0 0 18px;color:#cdd6e8}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:14px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+
+<style>
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr) 34px minmax(0,1fr);align-items:center;gap:0}
+.srcs{display:grid;gap:8px}.srcs div,.node{border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14px;background:rgba(255,255,255,.03)}
+.node{text-align:center;padding:18px 12px}.node b{display:block;font-size:16px;font-weight:500}.node span{font-size:13px;color:var(--mute)}
+.node.hub{border-color:var(--blue);background:rgba(0,156,255,.12)}.arr{text-align:center;color:var(--blue);font-size:22px}
+.outs{display:grid;gap:10px}
+@media(max-width:600px){.flow{grid-template-columns:minmax(0,1fr)}.arr{transform:rotate(90deg);padding:4px 0}}
+</style>
+<section class="slide" id="idea"><div class="wrap grid">
+  <div>
+    <div class="eye">01 · The idea</div>
+    <h2>Every team reads <span class="b">the same number.</span></h2>
+    <p class="lede">All sources feed one model. Every number is checked before anyone sees it. When a KPI goes off target, its owner gets an alert with the likely cause and a next step.</p>
+  </div>
+  <div class="panel">
+    <div class="flow">
+      <div class="srcs"><div>CRM</div><div>MT4 · MT5 · cTrader · FP Trader</div><div>Payments</div><div>IB and affiliate portal</div><div>Support desk</div></div>
+      <div class="arr" aria-hidden="true">→</div>
+      <div class="node hub"><b>One data model</b><span>26 quality checks on every refresh</span></div>
+      <div class="arr" aria-hidden="true">→</div>
+      <div class="outs"><div class="node"><b>Master dashboard</b><span>39 KPIs, one owner each</span></div><div class="node"><b>Daily alerts</b><span>cause, owner, next step</span></div></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.vs{display:grid;gap:22px}.vs .row{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;gap:14px;align-items:center;font-size:15px}
+.track{height:34px;border-radius:8px;background:rgba(255,255,255,.06);overflow:hidden}.track i{display:block;height:100%;border-radius:8px}
+.vs em{font-style:normal;font-size:22px;font-weight:300;text-align:right}
+</style>
+<section class="slide" id="voice"><div class="wrap grid">
+  <div>
+    <div class="eye">02 · Your clients' voice</div>
+    <h2>Happy reviews get a reply. <span class="b">Unhappy ones mostly don't.</span></h2>
+    <div class="nums"><div class="num"><strong class="up">99%</strong><span>of 4-5★ reviews answered</span></div><div class="num"><strong class="dn">1 of 6</strong><span>1-3★ reviews answered</span></div></div>
+    <div class="do"><b>Fix →</b><span>Reply to every 1-3★ review within 24 hours, with a named owner.</span></div>
+  </div>
+  <div class="panel">
+    <h3>Public replies by star rating</h3>
+    <div class="vs">
+      <div class="row"><span>4-5★ reviews</span><div class="track"><i style="width:99%;background:var(--green)"></i></div><em>99%</em></div>
+      <div class="row"><span>1-3★ reviews</span><div class="track"><i style="width:17%;background:var(--red)"></i></div><em>17%</em></div>
+      <div class="row"><span>Median reply</span><div class="track"><i style="width:calc(35 / 48 * 100%);background:var(--blue)"></i></div><em>35h</em></div>
+    </div>
+    <p class="src">FP Trading's 196 latest Trustpilot reviews, 7 Oct to 4 Dec 2026. Small sample of low ratings, so a lead to check, not a verdict.</p>
+  </div>
+</div></section>
+
+<style>
+.gchart{position:relative;height:240px;display:flex;gap:3px}
+.gchart .col{position:relative;flex:1}.gchart i{position:absolute;left:0;right:0;border-radius:2px}
+.gchart .acc{background:var(--blue)}.gchart .act{background:var(--red)}
+.zero{position:absolute;left:0;right:0;border-top:1px solid rgba(255,255,255,.5);z-index:1}
+.gx{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:8px}
+</style>
+<section class="slide" id="growth"><div class="wrap grid">
+  <div>
+    <div class="eye">03 · Growth</div>
+    <h2>More clients, but <span class="b">each one trades less.</span></h2>
+    <div class="nums"><div class="num"><strong class="up">+35%</strong><span>client accounts, year on year</span></div><div class="num"><strong class="dn">−11%</strong><span>trades per account</span></div></div>
+    <div class="do"><b>Fix →</b><span>Track activation (first trade in 7 and 30 days) by IB, affiliate and country, not just sign-ups.</span></div>
+  </div>
+  <div class="panel">
+    <h3>Change in daily trades vs a year earlier</h3>
+    <div class="gchart"><div class="zero" style="top:51.78%"></div><div class="col" title="Dec 24: accounts +0.60m, activity +0.70m"><i class="acc" style="bottom:48.22%;height:16.97%"></i><i class="act" style="bottom:65.20%;height:19.85%"></i></div><div class="col" title="Jan 25: accounts +0.69m, activity +0.58m"><i class="acc" style="bottom:48.22%;height:19.61%"></i><i class="act" style="bottom:67.84%;height:16.55%"></i></div><div class="col" title="Feb 25: accounts +0.78m, activity +0.40m"><i class="acc" style="bottom:48.22%;height:22.07%"></i><i class="act" style="bottom:70.30%;height:11.31%"></i></div><div class="col" title="Mar 25: accounts +0.76m, activity +0.30m"><i class="acc" style="bottom:48.22%;height:21.72%"></i><i class="act" style="bottom:69.94%;height:8.39%"></i></div><div class="col" title="Apr 25: accounts +0.75m, activity +0.73m"><i class="acc" style="bottom:48.22%;height:21.42%"></i><i class="act" style="bottom:69.64%;height:20.63%"></i></div><div class="col" title="May 25: accounts +0.76m, activity +0.26m"><i class="acc" style="bottom:48.22%;height:21.60%"></i><i class="act" style="bottom:69.82%;height:7.52%"></i></div><div class="col" title="Jun 25: accounts +0.80m, activity +0.18m"><i class="acc" style="bottom:48.22%;height:22.61%"></i><i class="act" style="bottom:70.83%;height:5.23%"></i></div><div class="col" title="Jul 25: accounts +0.89m, activity -0.14m"><i class="acc" style="bottom:48.22%;height:25.18%"></i><i class="act" style="top:51.78%;height:4.08%"></i></div><div class="col" title="Aug 25: accounts +0.88m, activity -0.10m"><i class="acc" style="bottom:48.22%;height:24.98%"></i><i class="act" style="top:51.78%;height:2.92%"></i></div><div class="col" title="Sep 25: accounts +0.85m, activity +0.38m"><i class="acc" style="bottom:48.22%;height:24.17%"></i><i class="act" style="bottom:72.39%;height:10.81%"></i></div><div class="col" title="Oct 25: accounts +0.93m, activity +0.72m"><i class="acc" style="bottom:48.22%;height:26.33%"></i><i class="act" style="bottom:74.55%;height:20.56%"></i></div><div class="col" title="Nov 25: accounts +1.08m, activity -0.11m"><i class="acc" style="bottom:48.22%;height:30.73%"></i><i class="act" style="top:51.78%;height:3.23%"></i></div><div class="col" title="Dec 25: accounts +1.04m, activity -0.92m"><i class="acc" style="bottom:48.22%;height:29.56%"></i><i class="act" style="top:51.78%;height:26.23%"></i></div><div class="col" title="Jan 26: accounts +1.10m, activity -0.16m"><i class="acc" style="bottom:48.22%;height:31.22%"></i><i class="act" style="top:51.78%;height:4.55%"></i></div><div class="col" title="Feb 26: accounts +1.13m, activity -0.38m"><i class="acc" style="bottom:48.22%;height:32.09%"></i><i class="act" style="top:51.78%;height:10.79%"></i></div><div class="col" title="Mar 26: accounts +1.09m, activity -0.23m"><i class="acc" style="bottom:48.22%;height:31.07%"></i><i class="act" style="top:51.78%;height:6.67%"></i></div><div class="col" title="Apr 26: accounts +1.18m, activity -0.76m"><i class="acc" style="bottom:48.22%;height:33.59%"></i><i class="act" style="top:51.78%;height:21.56%"></i></div><div class="col" title="May 26: accounts +1.08m, activity +0.50m"><i class="acc" style="bottom:48.22%;height:30.73%"></i><i class="act" style="bottom:78.96%;height:14.33%"></i></div><div class="col" title="Jun 26: accounts +1.18m, activity +0.64m"><i class="acc" style="bottom:48.22%;height:33.46%"></i><i class="act" style="bottom:81.69%;height:18.31%"></i></div><div class="col" title="Jul 26: accounts +1.20m, activity -0.27m"><i class="acc" style="bottom:48.22%;height:34.15%"></i><i class="act" style="top:51.78%;height:7.76%"></i></div><div class="col" title="Aug 26: accounts +1.21m, activity -0.42m"><i class="acc" style="bottom:48.22%;height:34.39%"></i><i class="act" style="top:51.78%;height:11.99%"></i></div><div class="col" title="Sep 26: accounts +1.36m, activity -1.11m"><i class="acc" style="bottom:48.22%;height:38.57%"></i><i class="act" style="top:51.78%;height:31.55%"></i></div><div class="col" title="Oct 26: accounts +1.53m, activity -1.70m"><i class="acc" style="bottom:48.22%;height:43.50%"></i><i class="act" style="top:51.78%;height:48.22%"></i></div><div class="col" title="Nov 26: accounts +1.51m, activity -0.62m"><i class="acc" style="bottom:48.22%;height:42.82%"></i><i class="act" style="top:51.78%;height:17.54%"></i></div></div><div class="gx"><span>Dec 2024</span><span>Nov 2026</span></div>
+    <div class="key"><span><i style="background:var(--blue)"></i>From new accounts (+1.51m now)</span><span><i style="background:var(--red)"></i>From activity per account (−0.62m now)</span></div>
+    <p class="src">Interactive Brokers monthly data, a public stand-in for internal figures.</p>
+  </div>
+</div></section>
+
+<style>
+.wf{display:grid;gap:14px}.wf .row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.5em;gap:12px;align-items:center;font-size:15px}
+.wf .t{position:relative;height:30px;background:rgba(255,255,255,.05);border-radius:6px}.wf .t i{position:absolute;top:0;bottom:0;border-radius:6px}
+.wf em{font-style:normal;text-align:right;white-space:nowrap}
+.pill{display:inline-block;margin-top:18px;padding:7px 14px;border-radius:12px;border:1px solid var(--line);font-size:14px;color:#cdd6e8}
+</style>
+<section class="slide" id="vol"><div class="wrap grid">
+  <div>
+    <div class="eye">04 · Volatile days</div>
+    <h2>When markets jump, trading jumps and <span class="b">leverage drops.</span></h2>
+    <div class="nums"><div class="num"><strong class="up">+20%</strong><span>trades in November</span></div><div class="num"><strong class="dn">−$15.0bn</strong><span>margin loans in one month</span></div></div>
+    <div class="do"><b>Fix →</b><span>Alert when the VIX passes 25: extra support and dealing cover, watch margin calls.</span></div>
+  </div>
+  <div class="panel">
+    <h3>Why margin loans fell in November</h3>
+    <div class="wf">
+      <div class="row"><span>October</span><div class="t"><i style="left:0;width:100%;background:var(--blue)"></i></div><em>$106.8bn</em></div>
+      <div class="row"><span>Lower prices</span><div class="t"><i style="left:calc(100% - 3.13%);width:3.13%;background:var(--red)"></i></div><em>−$3.3bn</em></div>
+      <div class="row"><span>Clients cut leverage</span><div class="t"><i style="left:85.96%;width:10.91%;background:var(--red)"></i></div><em>−$11.7bn</em></div>
+      <div class="row"><span>November</span><div class="t"><i style="left:0;width:85.96%;background:var(--blue)"></i></div><em>$91.8bn</em></div>
+    </div>
+    <span class="pill">VIX averaged 23.7, peak 35.9 · 78% of the fall was clients deleveraging</span>
+    <p class="src">Interactive Brokers and FRED. Since 2016, a 10% rise in the VIX has come with about 2.7% more trades per account.</p>
+  </div>
+</div></section>
+
+<style>
+.hbars{display:grid;gap:10px}.hb{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.5em;gap:12px;align-items:center;font-size:14px;color:var(--mute)}
+.hb b{display:block;height:22px;border-radius:6px;background:rgba(0,156,255,.45)}.hb.now b{background:var(--blue)}.hb.now{color:var(--ink)}
+.hb em{font-style:normal;text-align:right}
+</style>
+<section class="slide" id="acq"><div class="wrap grid">
+  <div>
+    <div class="eye">05 · Acquisition</div>
+    <h2>A CFD peer earns back each new client's cost in <span class="b">about 2 months.</span></h2>
+    <div class="nums"><div class="num"><strong>$1,150</strong><span>cost per new funded client, 14% lower than a year ago</span></div><div class="num"><strong class="up">+27%</strong><span>new clients, year on year</span></div></div>
+    <div class="do"><b>Fix →</b><span>Set a cost-per-funded-client ceiling for each IB and affiliate channel.</span></div>
+  </div>
+  <div class="panel">
+    <h3>Cost to acquire a funded client, by quarter</h3>
+    <div class="hbars"><div class="hb"><span>2025 Q1</span><b style="width:89.7%"></b><em>$1,205</em></div><div class="hb"><span>2025 Q2</span><b style="width:94.3%"></b><em>$1,267</em></div><div class="hb"><span>2025 Q3</span><b style="width:100.0%"></b><em>$1,344</em></div><div class="hb"><span>2025 Q4</span><b style="width:94.0%"></b><em>$1,264</em></div><div class="hb"><span>2026 Q1</span><b style="width:89.0%"></b><em>$1,196</em></div><div class="hb"><span>2026 Q2</span><b style="width:95.5%"></b><em>$1,283</em></div><div class="hb now"><span>2026 Q3</span><b style="width:85.6%"></b><em>$1,150</em></div></div>
+    <p class="src">Plus500 quarterly results, Q1 2025 to Q3 2026.</p>
+  </div>
+</div></section>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}@media(max-width:600px){.cards{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card strong{display:block;font-size:clamp(34px,3.6vw,46px);font-weight:300;color:var(--blue);line-height:1.05}.card span{font-size:15px;color:#cdd6e8}
+</style>
+<section class="slide" id="get"><div class="wrap grid">
+  <div>
+    <div class="eye">06 · The dashboard</div>
+    <h2>One page that tells each team <span class="b">what changed and what to do.</span></h2>
+    <p class="lede">Built and tested end to end: SQL data model, quality checks, alerts, forecast and a monthly report that writes itself.</p>
+    <a class="btn" style="margin-top:28px" href="https://github.com/nishantrv333/broker-pulse">See the full build <span aria-hidden="true">→</span></a>
+  </div>
+  <div class="cards">
+    <div class="card"><strong>39</strong><span>KPIs, each with an owner and a target</span></div>
+    <div class="card"><strong>13</strong><span>alerts this month, each with a cause and next step</span></div>
+    <div class="card"><strong>26</strong><span>data checks per refresh, 0 failed</span></div>
+    <div class="card"><strong>4.55m</strong><span>December trades-a-day forecast, 8.3% error vs 10.1% naive</span></div>
+  </div>
+</div></section>
+
+<style>
+.sk{display:grid;gap:10px}
+.sk div{display:grid;grid-template-columns:26px minmax(0,13em) minmax(0,1fr);gap:14px;align-items:start;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.sk svg{margin-top:2px}.sk b{font-weight:500;font-size:16px}.sk span{color:#cdd6e8;font-size:15px}
+@media(max-width:700px){.sk div{grid-template-columns:26px minmax(0,1fr)}.sk span{grid-column:2}}
+</style>
+<section class="slide" id="skills"><div class="wrap single">
+  <div class="eye">07 · Skills I used</div>
+  <h2>Every skill the role asks for, <span class="b">used in this build.</span></h2>
+  <div class="sk" style="margin-top:30px">
+    <div><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="rgba(38,204,104,.15)" stroke="#26cc68"/><path d="M6.5 11.5l3 3 6-6.5" fill="none" stroke="#26cc68" stroke-width="2"/></svg><b>SQL</b><span>Joins, pivots and window functions across 5 sources, plus 26 data tests.</span></div>
+    <div><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="rgba(38,204,104,.15)" stroke="#26cc68"/><path d="M6.5 11.5l3 3 6-6.5" fill="none" stroke="#26cc68" stroke-width="2"/></svg><b>BI tools</b><span>Master dashboard with drill-downs and a costed Power BI roll-out. Power BI used in my MSc capstone.</span></div>
+    <div><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="rgba(38,204,104,.15)" stroke="#26cc68"/><path d="M6.5 11.5l3 3 6-6.5" fill="none" stroke="#26cc68" stroke-width="2"/></svg><b>Advanced Excel</b><span>Pivot, lookup and data-model logic, built in SQL so it refreshes itself.</span></div>
+    <div><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="rgba(38,204,104,.15)" stroke="#26cc68"/><path d="M6.5 11.5l3 3 6-6.5" fill="none" stroke="#26cc68" stroke-width="2"/></svg><b>Python</b><span>Cleaned PDF tables, automated the refresh, built the forecast (pandas, NumPy).</span></div>
+    <div><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="rgba(38,204,104,.15)" stroke="#26cc68"/><path d="M6.5 11.5l3 3 6-6.5" fill="none" stroke="#26cc68" stroke-width="2"/></svg><b>Warehousing and ETL</b><span>Raw to staging to star schema, a quality gate, and a scheduled refresh.</span></div>
+    <div><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="rgba(38,204,104,.15)" stroke="#26cc68"/><path d="M6.5 11.5l3 3 6-6.5" fill="none" stroke="#26cc68" stroke-width="2"/></svg><b>Statistics</b><span>Trend, variance, regression and root-cause analysis; a cohort view designed for client activation.</span></div>
+    <div><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="rgba(38,204,104,.15)" stroke="#26cc68"/><path d="M6.5 11.5l3 3 6-6.5" fill="none" stroke="#26cc68" stroke-width="2"/></svg><b>ERP and CRM data</b><span>Model built to take CRM, MT4 / MT5 / cTrader, payments and IB portal data. CRM platforms used in past roles.</span></div>
+  </div>
+</div></section>
+
+<style>
+.ds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:30px}
+@media(max-width:900px){.ds{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.ds{grid-template-columns:minmax(0,1fr)}}
+.d{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:18px 20px}
+.d.own{border-color:var(--blue);background:rgba(0,156,255,.1)}
+.d b{display:block;font-weight:500;font-size:17px}.d .n{display:block;font-size:30px;font-weight:300;color:var(--blue);margin:8px 0 2px}
+.d span{display:block;font-size:14px;color:#cdd6e8}.d small{display:block;margin-top:10px;font-size:13px;color:var(--mute)}
+</style>
+<section class="slide" id="data"><div class="wrap single">
+  <div class="eye">08 · Data I used</div>
+  <h2>All real, all public. <span class="b">Swap in internal data and the same model runs.</span></h2>
+  <div class="ds">
+    <div class="d own"><b>FP Trading reviews</b><span class="n">196</span><span>latest Trustpilot reviews: ratings, dates, countries, reply times</span><small>7 Oct to 4 Dec 2026 · slide 02</small></div>
+    <div class="d"><b>Interactive Brokers</b><span class="n">131 months</span><span>accounts, daily trades, client equity, margin loans</span><small>Jan 2016 to Nov 2026 · slides 03 and 04</small></div>
+    <div class="d"><b>Robinhood</b><span class="n">18 months</span><span>deposits, client assets, volumes by product, margin</span><small>May 2025 to Oct 2026 · dashboard</small></div>
+    <div class="d"><b>Plus500 (CFD peer)</b><span class="n">7 quarters</span><span>new and active clients, cost per client, revenue per client</span><small>Q1 2025 to Q3 2026 · slide 05</small></div>
+    <div class="d"><b>FRED market data</b><span class="n">12,291</span><span>daily prices: VIX, EUR/USD, S&amp;P 500, Bitcoin</span><small>2016 to Dec 2026 · slide 04</small></div>
+    <div class="d"><b>Vendor price lists</b><span class="n">7 tools</span><span>Power BI, Tableau, Qlik, Looker, Fabric, Snowflake, BigQuery</span><small>December 2026 · slide 10</small></div>
+  </div>
+</div></section>
+
+<style>
+.loop{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:30px;position:relative}
+@media(max-width:900px){.loop{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:560px){.loop{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lp{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:16px}
+.lp i{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-style:normal;font-size:14px;font-weight:600}
+.lp b{display:block;font-weight:500;font-size:17px;margin:10px 0 4px}.lp span{font-size:14px;color:#cdd6e8}
+.back{margin-top:10px;font-size:14px;color:var(--blue)}
+.rh{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px}
+@media(max-width:800px){.rh{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rh div{border-top:2px solid var(--blue);padding:12px 4px 0;font-size:14px;color:#cdd6e8}.rh b{display:block;color:var(--ink);font-size:16px;font-weight:500;margin-bottom:2px}
+</style>
+<section class="slide" id="job"><div class="wrap single">
+  <div class="eye">09 · How the job runs</div>
+  <h2>A loop: <span class="b">spot it, explain it, fix it, check it worked.</span></h2>
+  <div class="loop">
+    <div class="lp"><i>1</i><b>Collect</b><span>Every source into one model</span></div>
+    <div class="lp"><i>2</i><b>Check</b><span>26 tests before anyone sees it</span></div>
+    <div class="lp"><i>3</i><b>Report</b><span>Alerts, scorecard, monthly pack</span></div>
+    <div class="lp"><i>4</i><b>Explain</b><span>Root cause, not symptoms</span></div>
+    <div class="lp"><i>5</i><b>Act</b><span>One action, one owner</span></div>
+    <div class="lp"><i>6</i><b>Follow up</b><span>Did the number move?</span></div>
+  </div>
+  <div class="back">↺ Back to step 1 with the next refresh</div>
+  <div class="rh">
+    <div><b>Daily</b>Data checks and alerts to department heads</div>
+    <div><b>Weekly</b>KPI scorecard to management</div>
+    <div><b>Monthly</b>Management pack: causes, actions, owners</div>
+    <div><b>Quarterly</b>KPI and target review with the Performance Manager</div>
+  </div>
+</div></section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:8px}@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;position:relative;overflow:hidden}
+.step::before{content:"";position:absolute;left:20px;right:20px;top:0;height:3px;background:linear-gradient(90deg,var(--blue),transparent)}
+.step small{display:block;color:var(--blue);font-size:14px;font-weight:500;margin:8px 0 6px}.step p{margin:0;font-size:16px}
+.tool{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.single{display:block;width:100%}.slide.last{min-height:auto;padding:96px 0 72px}
+</style>
+<section class="slide last" id="plan"><div class="wrap single">
+  <div class="eye">10 · First 90 days</div>
+  <h2>Live in 90 days, <span class="b">built with the teams.</span></h2>
+  <div class="steps" style="margin-top:32px">
+    <div class="step"><small>Day 30</small><p>Agree KPIs, owners and targets with the Performance Manager.</p></div>
+    <div class="step"><small>Day 60</small><p>Connect CRM, platforms, payments and support. Quality checks on.</p></div>
+    <div class="step"><small>Day 90</small><p>Dashboard live, daily alerts on, every team trained.</p></div>
+  </div>
+  <div class="tool"><span class="pill">Power BI + Azure (UAE North region)</span><span class="pill">About $980 a month for 70 users</span><span class="pill">Client data can stay in the UAE</span></div>
+</div></section>
+
+<style>
+footer{border-top:1px solid var(--line);padding:40px 0 56px;font-size:14px;color:var(--mute)}
+footer .who{font-size:clamp(22px,2.6vw,30px);font-weight:300;color:var(--ink);margin-bottom:10px}
+footer a{color:var(--blue)}footer p{max-width:80ch}
+</style>
+<footer><div class="wrap">
+  <div class="who">Nishant Vatnal</div>
+  <p><a href="mailto:nishantrv333@gmail.com">nishantrv333@gmail.com</a> · <a href="https://linkedin.com/in/nishant-vatnal">linkedin.com/in/nishant-vatnal</a> · <a href="https://github.com/nishantrv333/broker-pulse">github.com/nishantrv333/broker-pulse</a></p>
+</div></footer>
+
+<script>
+{
+const slides = [...document.querySelectorAll('#top, .slide, footer')];
+const links = [...document.querySelectorAll('.tabs a')];
+const go = d => { const y = window.scrollY + 70; let i = slides.findIndex(s => s.offsetTop > y - 4); if (i < 0) i = slides.length; i = d > 0 ? i : i - 2;
+  const t = slides[Math.max(0, Math.min(slides.length - 1, i))]; t.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); };
+addEventListener('keydown', e => { if (e.target.closest('input,textarea')) return;
+  if (['ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); go(1); }
+  if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(-1); } });
+const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id)); }), {rootMargin: '-45% 0px -50% 0px'});
+document.querySelectorAll('.slide').forEach(s => io.observe(s));
+}
+</script>
+</body>
+</html>

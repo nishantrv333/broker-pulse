@@ -1,0 +1,33 @@
+{
+ "source_url": "https://www.trustpilot.com/review/www.fptrading.com",
+ "retrieved": "2026-12-04",
+ "display_name": "FP Trading",
+ "trust_score": 4.9,
+ "total_reviews": 977,
+ "ratings": {
+  "one": 20,
+  "two": 2,
+  "three": 3,
+  "four": 19,
+  "five": 933
+ },
+ "reviews_by_language": {
+  "all": 961,
+  "ca": 1,
+  "co": 1,
+  "cs": 1,
+  "de": 11,
+  "el": 4,
+  "en": 651,
+  "es": 19,
+  "fr": 15,
+  "hu": 1,
+  "it": 214,
+  "pl": 22,
+  "pt": 4,
+  "ro": 7,
+  "sq": 7,
+  "ur": 1,
+  "zh": 2
+ }
+}

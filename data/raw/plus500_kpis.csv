@@ -1,0 +1,13 @@
+period,period_type,revenue_musd,ebitda_musd,new_customers,active_customers,arpu_usd,auac_usd,source_url
+2025-Q1,quarter,205.8,93.8,26897,130514,1577,1205,https://cdn.plus500.com/Media/Investors/Reports/Plus500_Trading_Update_Q12026.pdf
+2025-Q2,quarter,209.3,91.3,29268,132602,1578,1267,https://www.londonstockexchange.com/en/news/article/PLUS/plus500-h1-2026-interim-results/17729354
+2025-Q3,quarter,182.7,82.7,22644,115327,1584,1344,https://cdn.plus500.com/Media/Investors/Reports/Plus500_Trading_Update_Q32026.pdf
+2025-Q4,quarter,194.6,80.3,26093,123122,1580,1264,https://cdn.plus500.com/Media/Investors/Reports/Plus500_Trading_Update_Q12026.pdf
+2026-Q1,quarter,242.1,95.7,39867,157703,1535,1196,https://cdn.plus500.com/Media/Investors/Reports/Plus500_Trading_Update_Q12026.pdf
+2026-Q2,quarter,220.8,91.8,25856,131214,1683,1283,https://www.londonstockexchange.com/en/news/article/PLUS/plus500-h1-2026-interim-results/17729354
+2026-Q3,quarter,203.2,88.4,28747,119528,1700,1150,https://cdn.plus500.com/Media/Investors/Reports/Plus500_Trading_Update_Q32026.pdf
+2025-H1,half,415.1,185.1,56165,179931,2307,1237,https://www.londonstockexchange.com/en/news/article/PLUS/plus500-h1-2026-interim-results/17729354
+2026-H1,half,462.9,187.5,65723,197294,2346,1230,https://www.londonstockexchange.com/en/news/article/PLUS/plus500-h1-2026-interim-results/17729354
+2025-9M,ytd,597.8,267.8,78809,209842,2849,1268,https://cdn.plus500.com/Media/Investors/Reports/Plus500_Trading_Update_Q32026.pdf
+2026-9M,ytd,666.1,275.9,94470,230287,2893,1206,https://cdn.plus500.com/Media/Investors/Reports/Plus500_Trading_Update_Q32026.pdf
+2025-FY,year,,,104902,242440,,,https://investors.plus500.com/

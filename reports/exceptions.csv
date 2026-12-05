@@ -1,0 +1,14 @@
+department,owner_role,metric_name,status,period_start,value,target
+Customer Experience,Head of Customer Support,Reply rate on 1 to 3 star reviews,off_track,2026-12-04,0.16666666666666666,1.0
+Risk & Treasury,Chief Risk Officer,Client margin loans,off_track,2026-11-01,91.8,109.35399553061322
+Client Funding & Finance,Finance Director,Client equity,watch,2026-11-01,899.5,942.9173453986942
+Client Funding & Finance,Finance Director,Equity per account,watch,2026-11-01,154.27757958287597,162.0483510768025
+Customer Experience,Head of Customer Support,Median time to reply,watch,2026-12-04,35.46,24.0
+Risk & Treasury,Chief Risk Officer,Client cash credits,watch,2026-11-01,175.5,182.70626086294587
+Risk & Treasury,Chief Risk Officer,Margin book / platform assets,watch,2026-10-01,0.05975991649269311,0.0542884056372637
+Acquisition & Partnerships,Head of Marketing,Acquisition cost per customer (AUAC),favourable_outlier,2026-07-01,1150.0,1259.8333333333333
+Acquisition & Partnerships,Head of Marketing,CAC payback,favourable_outlier,2026-07-01,2.0294117647058827,2.3784956336371903
+Client Funding & Finance,Finance Director,Revenue per active customer (ARPU),favourable_outlier,2026-07-01,1700.0,1589.5
+Client Funding & Finance,Finance Director,Net deposit growth (annualised),favourable_outlier,2026-10-01,0.4576913361960091,0.20772142644248795
+Client Funding & Finance,Finance Director,Net deposits,favourable_outlier,2026-10-01,15.1,5.916666666666667
+Risk & Treasury,Chief Risk Officer,Margin loans / client equity,favourable_outlier,2026-11-01,0.10205669816564758,0.11035294150249401

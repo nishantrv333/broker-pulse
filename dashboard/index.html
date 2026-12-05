@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Broker Pulse: master KPI dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a newspaper graphics desk briefing management: finding first, numbers with their change, then what to do.
+   IDEA: the weekly leader page of a financial paper, run on a broker's own KPIs.
+   PICTURE: where the extra trades came from: account growth vs activity per account, month by month.
+   COLOUR and TYPE: white, ink, one red for adverse, slate for the main series; Source Serif 4 headlines, Inter text.
+   LAYOUT: red tab top left, full-width headline, panels divided by rules on one baseline. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef1);--mute:light-dark(#5b6670,#9fb0bb);--rule:light-dark(#d5dde2,#26343c);--panel:light-dark(#e3ecf0,#17242b);--red:light-dark(#e3120b,#ff5a4f);--slate:light-dark(#2e6f8e,#6fb3d2);--ok:light-dark(#2f8f5b,#5fc08b);--amber:light-dark(#b87500,#f0b443);--blue:light-dark(#2e6f8e,#6fb3d2);--grey:light-dark(#8a959d,#6c7a83)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3vw,32px)}h3{font-size:20px}
+a{color:var(--slate)}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px);border-top:1px solid var(--rule)}.wrap{max-width:1240px;margin:0 auto}
+.dek{color:var(--mute);max-width:70ch;margin:.6em 0 0}
+.small{font-size:13px;color:var(--mute)}
+.fig{position:relative;min-height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--ink);padding:6px 8px}td{border-bottom:1px solid var(--rule);padding:8px;vertical-align:top}td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);background:transparent;color:var(--ink);border-radius:999px;padding:0 14px;min-height:36px;font:500 14px Inter,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chip:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;background:var(--grey)}
+.s-off_track{background:var(--red)}.s-watch{background:var(--amber)}.s-on_track{background:var(--ok)}.s-favourable_outlier{background:var(--blue)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:4px;white-space:nowrap;z-index:5;display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{padding:0 max(5vw,16px)}.tab{display:inline-block;background:var(--red);color:#fff;font:700 14px Inter,sans-serif;padding:8px 14px 7px;letter-spacing:.01em}
+.hero{padding:22px max(5vw,16px) 8px}.hero>div{max-width:1240px;margin:0 auto}.hero h1{font-size:clamp(32px,4.6vw,52px);max-width:30ch}.top>span{display:block;max-width:1240px;margin:0 auto}.top>span>span{display:inline-block}
+.byline{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:13px;color:var(--mute)}
+nav.sec{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--rule)}nav.sec .scroll{display:flex;gap:4px;padding:6px max(5vw,16px)}nav.sec a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:8px 10px;border-radius:4px}nav.sec a:hover{background:var(--panel)}
+@media(max-width:900px){nav.sec{position:static}}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:0;border-top:1px solid var(--ink);margin-top:22px}
+.tile{padding:14px 16px 14px 0;border-bottom:1px solid var(--rule)}.tile+.tile{padding-left:16px;border-left:1px solid var(--rule)}
+@media(max-width:600px){.tile+.tile{border-left:0;padding-left:0}}
+.tile .lab{font-size:13px;color:var(--mute);display:flex;gap:7px;align-items:center}.tile .val{font:600 clamp(26px,3vw,34px)/1.1 "Source Serif 4",Georgia,serif;margin:6px 0 2px;white-space:nowrap}.tile .chg{font-size:13px}
+.up{color:var(--ok)}.down{color:var(--red)}
+.lead{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);margin-top:26px;align-items:start}
+@media(max-width:860px){.lead{grid-template-columns:minmax(0,1fr)}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin:8px 0}.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.bridge{background:var(--panel);padding:18px}.bridge h3{margin-bottom:10px}.brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:14px;padding:7px 0;border-bottom:1px solid var(--rule)}.brow b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:8px;background:var(--rule);margin-top:4px;grid-column:1/-1;position:relative}.bar span{position:absolute;top:0;bottom:0}
+</style>
+<div class="top"><span><span class="tab">Broker Pulse</span></span></div>
+<header class="hero"><div>
+  <h1>Trading is up 21% because the client base grew 35%, not because clients trade more</h1>
+  <p class="dek">A master KPI dashboard prototype for a multi-asset broker: one source of truth for every department, with targets, exceptions, root causes and actions. Built on real public data from Interactive Brokers, Robinhood, Plus500, FRED and FP Trading's own public reviews.</p>
+  <div class="byline"><span>Prepared by Nishant Vatnal for the FP Trading Data Analyst role (Dubai)</span><span id="asof"></span></div>
+</div></header>
+<nav class="sec" aria-label="Sections"><div class="scroll">
+  <a href="#scorecard">Scorecard</a><a href="#exceptions">Exceptions</a><a href="#departments">Departments</a><a href="#actions">Root cause and actions</a><a href="#forecast">Forecast</a><a href="#quality">Data quality</a><a href="#dictionary">KPI dictionary</a><a href="#tools">Tool selection</a><a href="#reports">Reports</a>
+</div></nav>
+
+<section class="band" style="border-top:0;padding-top:8px"><div class="wrap">
+  <div class="tiles" id="tiles"></div>
+  <div class="lead">
+    <div>
+      <h2>Where the extra trades came from</h2>
+      <p class="dek">IBKR daily average revenue trades (DARTs), change versus the same month a year earlier, split into the effect of more accounts and the effect of each account trading more or less.</p>
+      <div class="chips" id="leadPeriod" style="margin-top:12px"></div>
+      <div class="legend"><span><i style="background:var(--slate)"></i>More accounts</span><span><i style="background:var(--red)"></i>Activity per account</span><span><i style="background:var(--ink);height:2px;vertical-align:4px"></i>Total change</span></div>
+      <div class="fig" id="leadFig" style="min-height:340px"></div>
+      <p class="small">Source: IBKR monthly brokerage metrics, Jan 2016 to Nov 2026. DARTs = accounts x trades per account; the interaction term is counted with activity.</p>
+    </div>
+    <aside class="bridge" id="bridge"></aside>
+  </div>
+</div></section>
+
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:10px 24px;margin:16px 0 8px}.filters .small{display:block;margin-bottom:6px}
+.spark{width:110px;height:28px;display:block}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--panel)}
+.src{font-size:12px;color:var(--mute);border:1px solid var(--rule);padding:0 6px;border-radius:3px;white-space:nowrap}
+</style>
+<section class="band" id="scorecard"><div class="wrap">
+  <h2>Scorecard: 39 KPIs, six departments, one definition each</h2>
+  <p class="dek">Every value is compared with its target: the trailing 12-period average (stock balances on their monthly change) or a fixed service level. Click a row to open its history.</p>
+  <div class="filters">
+    <div><span class="small">Department</span><div class="chips" id="fDept"></div></div>
+    <div><span class="small">Status</span><div class="chips" id="fStat"></div></div>
+  </div>
+  <div class="scroll"><table class="stack" id="scoreTbl"><thead><tr><th></th><th>KPI</th><th>Source</th><th class="n">Latest</th><th class="n">vs prior</th><th class="n">vs year ago</th><th class="n">Target</th><th>Last 24</th></tr></thead><tbody></tbody></table></div>
+  <p class="small">Sources: IBKR = Interactive Brokers; HOOD = Robinhood; PLUS = Plus500 (CFD peer); FPTP = FP Trading reviews on Trustpilot; FRED = St. Louis Fed. Status: <span class="dot s-off_track"></span> off track <span class="dot s-watch"></span> watch <span class="dot s-on_track"></span> on track <span class="dot s-favourable_outlier"></span> favourable outlier (still investigated) <span class="dot"></span> context.</p>
+</div></section>
+
+<style>
+.ex td:nth-child(5),.ex td:nth-child(6){min-width:240px}.ex td:nth-child(2){min-width:190px}.ex td:nth-child(3){min-width:120px}
+.stat{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px}
+</style>
+<section class="band" id="exceptions"><div class="wrap">
+  <h2 id="exTitle">Exceptions this cycle</h2>
+  <p class="dek">The automated exception report: every KPI outside its threshold, with the measured cause and the next action for its owner. Favourable outliers are listed too, because good news can be a definition change or a data error.</p>
+  <div class="scroll" style="margin-top:14px"><table class="stack ex" id="exTbl"><thead><tr><th>Status</th><th>KPI</th><th>Owner</th><th class="n">Value / target</th><th>Why</th><th>Action</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<style>
+.dept{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);margin-top:18px}
+@media(max-width:860px){.dept{grid-template-columns:minmax(0,1fr)}}
+.side{background:var(--panel);padding:18px}.side h3{margin-bottom:8px}
+.hrow{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;padding:5px 0}.hrow .b{height:14px;background:var(--rule);position:relative}.hrow .b span{position:absolute;left:0;top:0;bottom:0;background:var(--slate)}.hrow b{font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+<section class="band" id="departments"><div class="wrap">
+  <h2>Department drill-down</h2>
+  <p class="dek">Pick a department, then a KPI. The period buttons set the time window; the panel on the right drills into products, regions or the peer benchmark for that department.</p>
+  <div class="chips" id="dTabs" style="margin-top:16px"></div>
+  <div class="dept">
+    <div>
+      <div class="chips" id="dMetrics" style="margin-bottom:10px"></div>
+      <div class="chips" id="dPeriod" style="margin-bottom:6px"></div>
+      <h3 id="dTitle"></h3>
+      <p class="small" id="dDef"></p>
+      <div class="legend"><span><i style="background:var(--slate)"></i>Actual</span><span><i style="background:var(--grey);height:2px;vertical-align:4px"></i>Target (expected)</span><span><i class="dot s-off_track" style="width:9px;height:9px"></i>Off track</span><span><i class="dot s-watch" style="width:9px;height:9px"></i>Watch</span></div>
+      <div class="fig" id="dFig"></div>
+      <p class="small" id="dNote"></p>
+      <div id="dExtra"></div>
+    </div>
+    <aside class="side" id="dSide"></aside>
+  </div>
+</div></section>
+
+<style>
+.recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0;border-top:1px solid var(--ink);margin-top:20px}
+.rec{padding:16px 18px 18px 0;border-bottom:1px solid var(--rule)}.rec+.rec{padding-left:18px;border-left:1px solid var(--rule)}
+@media(max-width:760px){.rec+.rec{border-left:0;padding-left:0}}
+.rec .rk{font:600 28px "Source Serif 4",Georgia,serif;color:var(--red)}.rec h3{margin:2px 0 8px}.rec p{margin:6px 0;font-size:15px}.rec .meta{font-size:13px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);margin-top:24px}@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="actions"><div class="wrap">
+  <h2>Root cause and recommended actions</h2>
+  <p class="dek">What drives the numbers, measured rather than assumed, and five prioritised actions with an owner and the KPI that will show whether they worked.</p>
+  <div class="two">
+    <div>
+      <h3>Volatility moves activity, and activity moves the desk</h3>
+      <p class="small" id="elText"></p>
+      <div class="fig" id="elFig" style="min-height:300px"></div>
+      <p class="small">Each dot is one month, Feb 2016 to Nov 2026: change in the VIX (x) against change in IBKR trades per account (y), both in log terms. Red dots: 2026 months. Line: least-squares fit.</p>
+    </div>
+    <div>
+      <h3>November margin bridge</h3>
+      <p class="small">Margin loans = client equity x leverage. The fall split into market value and client deleveraging.</p>
+      <div id="mBridge"></div>
+      <h3 style="margin-top:22px">Other measured links</h3>
+      <div id="links" class="small"></div>
+    </div>
+  </div>
+  <div class="recs" id="recs"></div>
+  <h3 style="margin-top:28px">Follow-up tracker</h3>
+  <p class="small">Each action is reviewed at the next monthly pack against its KPI; the baseline is today's value.</p>
+  <div class="scroll"><table class="stack" id="follow"><thead><tr><th>Action</th><th>Owner</th><th>KPI that proves it worked</th><th class="n">Baseline</th><th class="n">Target</th><th>Review</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="forecast"><div class="wrap">
+  <h2 id="fcTitle">Three-month activity outlook</h2>
+  <p class="dek" id="fcDek"></p>
+  <div class="two" style="margin-top:12px">
+    <div>
+      <div class="legend"><span><i style="background:var(--slate)"></i>Actual</span><span><i style="background:var(--ink);height:2px;vertical-align:4px"></i>Base</span><span><i style="background:var(--panel);border:1px solid var(--rule)"></i>80% range</span><span><i style="background:var(--red);height:2px;vertical-align:4px"></i>Stress (VIX 30)</span><span><i style="background:var(--ok);height:2px;vertical-align:4px"></i>Calm (VIX 15)</span></div>
+      <div class="fig" id="fcFig"></div>
+    </div>
+    <div>
+      <div class="legend"><span><i style="background:var(--slate)"></i>Actual</span><span><i style="background:var(--red);height:2px;vertical-align:4px"></i>Model</span><span><i style="background:var(--grey);height:2px;vertical-align:4px"></i>Naive (last month)</span></div>
+      <div class="fig" id="btFig"></div>
+      <p class="small" id="btText"></p>
+    </div>
+  </div>
+  <div class="scroll" style="margin-top:14px"><table id="fcTbl"><thead><tr><th>Month</th><th class="n">Accounts</th><th class="n">Calm</th><th class="n">Base</th><th class="n">80% range</th><th class="n">Stress</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<style>
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:18px 0 22px}@media(max-width:760px){.flow{grid-template-columns:minmax(0,1fr)}}
+.step{background:var(--panel);padding:12px 14px;position:relative}.step b{display:block;font-size:14px}.step span{font-size:13px;color:var(--mute)}
+.step.gate{background:transparent;border:2px solid var(--red)}
+.counts{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:6px 0 12px}
+</style>
+<section class="band" id="quality"><div class="wrap">
+  <h2 id="dqTitle">Data quality: every refresh is tested before anyone sees it</h2>
+  <p class="dek">Sources are reconciled against each other and against their own published totals. A failed test stops the refresh; warnings are handled and shown here so readers know the caveats.</p>
+  <div class="flow">
+    <div class="step"><b>1. Raw sources</b><span>IBKR file, Robinhood and Plus500 releases, FRED, reviews</span></div>
+    <div class="step"><b>2. Staging</b><span>Typed tables; latest publication wins on restatements</span></div>
+    <div class="step gate"><b>3. Quality gate</b><span id="gateTxt">26 tests; any fail stops the run</span></div>
+    <div class="step"><b>4. Star schema and KPI layer</b><span>One fact table, dictionary, targets, status</span></div>
+    <div class="step"><b>5. Publish</b><span>Dashboard, exception report, monthly pack</span></div>
+  </div>
+  <div class="counts" id="dqCounts"></div>
+  <div class="scroll"><table class="stack" id="dqTbl"><thead><tr><th>Check</th><th>Status</th><th>Source</th><th>Type</th><th>Test</th><th>Result</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<style>
+.search{font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);width:min(100%,420px);min-height:44px;margin:14px 0}
+</style>
+<section class="band" id="dictionary"><div class="wrap">
+  <h2>KPI dictionary: what each number means and who owns it</h2>
+  <p class="dek">The contract between the data team and every department. Definitions, formulas, targets, thresholds and refresh timing are agreed with the Performance Manager and versioned in <code>config/kpi_dictionary.csv</code>.</p>
+  <label class="small" for="dSearch">Search KPIs</label><br><input class="search" id="dSearch" type="search" placeholder="e.g. margin, reply, deposits">
+  <div class="scroll"><table class="stack" id="dicTbl"><thead><tr><th>KPI</th><th>Department / owner</th><th>Definition</th><th>Formula</th><th>Target rule</th><th>Refresh</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="tools"><div class="wrap">
+  <h2>Tool selection: Power BI on a UAE-hosted warehouse</h2>
+  <p class="dek">Compared on cost, scalability, ease of use and fit with a broker's systems, for a scenario of 10 report builders and 60 viewers. List prices checked December 2026.</p>
+  <div class="two">
+    <div><h3>Monthly BI licence cost, 10 builders + 60 viewers</h3><div id="toolBars" style="margin-top:12px"></div>
+      <p class="small">Power BI: 70 Pro licences at $14. Tableau Cloud Standard: 10 Creators at $75 + 60 Viewers at $15. Qlik Cloud Premium: entry price for 50 GB, unlimited users. Looker is quote-only.</p></div>
+    <div class="side"><h3>Recommendation</h3>
+      <p>Power BI Pro with a Microsoft Fabric or Azure SQL warehouse in the Azure UAE North (Dubai) region. Lowest cost per user at this scale, the same Excel and Power Query skills most teams have, connectors for CRM and back-office exports, and client data kept onshore.</p>
+      <p class="small">Scale-up rule: Fabric F64 lets viewers read reports without Pro licences, but at about $8,410 a month (pay-as-you-go, US West 2 reference) it only pays off near 600 viewers, or about 350 with a one-year reservation.</p>
+      <p class="small">Roll-out: weeks 1-2 agree KPI definitions; 2-4 land sources with these quality tests; 4-6 master dashboard and alerts; 6-8 train each department.</p></div>
+  </div>
+  <div class="scroll" style="margin-top:20px"><table class="stack" id="toolTbl"><thead><tr><th>Layer</th><th>Tool</th><th>List price</th><th>Scalability</th><th>Ease of use</th><th>Fit with broker systems</th><th>UAE data residency</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<style>
+.cal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0;border-top:1px solid var(--ink);margin-top:16px}.cal div{padding:14px 16px 14px 0;border-bottom:1px solid var(--rule)}.cal div+div{padding-left:16px;border-left:1px solid var(--rule)}@media(max-width:600px){.cal div+div{border-left:0;padding-left:0}}
+.cal b{display:block;font-family:"Source Serif 4",Georgia,serif;font-size:19px}
+footer{font-size:13px;color:var(--mute)}footer li{margin:4px 0}
+</style>
+<section class="band" id="reports"><div class="wrap">
+  <h2>Reports that run themselves</h2>
+  <p class="dek">One command, <code>python pipeline/build.py</code>, refreshes the warehouse, runs the quality gate, recomputes every KPI and writes the dashboard data, the exception list and the monthly management pack. A scheduler (GitHub Actions in the repo, Azure Data Factory in production) runs it at 06:00 GST.</p>
+  <div class="cal">
+    <div><b>Daily, 07:00 GST</b>Exceptions only: KPIs that changed status and low-rated reviews awaiting a reply. To department heads.</div>
+    <div><b>Weekly, Monday</b>Full scorecard with week-on-week change. To management.</div>
+    <div><b>Monthly, day 2</b>Management pack: headlines, exceptions with root cause, actions and owners, follow-up on last month's actions.</div>
+    <div><b>Quarterly</b>KPI review with the Performance Manager: are targets, thresholds and definitions still right?</div>
+  </div>
+  <h3 style="margin-top:26px">This month's pack, as generated</h3>
+  <ol id="headlines" style="max-width:80ch"></ol>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <h3 style="color:var(--ink)">Sources, method and limits</h3>
+  <ul id="srcList"></ul>
+  <p>Limits: the broker figures come from three public peers, standing in for an internal ERP, CRM and back office; the pipeline, definitions and tests carry over unchanged to internal tables. FP Trading review data covers the 196 most recent reviews a signed-out visitor can see (7 Oct to 4 Dec 2026), with dates, ratings, countries and reply times only: no reviewer names or review text are stored. Targets are rule-based starting points for the Performance Manager to agree, not company targets.</p>
+  <p>Code, SQL and tests: <a href="https://github.com/nishantrv333/broker-pulse">github.com/nishantrv333/broker-pulse</a> · <a href="https://linkedin.com/in/nishant-vatnal">linkedin.com/in/nishant-vatnal</a></p>
+</div></footer>
+
+<div class="tip" id="tip"></div>
+<script src="data.js"></script>
+<script>
+{
+const D = window.BP;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css = v => getComputedStyle(document.body).getPropertyValue(v).trim();
+const dict = Object.fromEntries(D.dictionary.map(d => [d.metric_id, d]));
+const sc = Object.fromEntries(D.scorecard.map(d => [d.metric_id, d]));
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const mlab = m => { const [y, mo] = m.split('-'); return MON[+mo - 1] + ' ' + y; };
+const STATUS = {off_track:'Off track', watch:'Watch', on_track:'On track', favourable_outlier:'Favourable outlier', context:'Context', insufficient_history:'Too little history'};
+
+function fmt(v, unit, short) {
+  if (v == null || Number.isNaN(v)) return '–';
+  const u = unit || '';
+  if (u.startsWith('%')) return (v * 100).toFixed(Math.abs(v) < 0.1 ? 1 : (short ? 0 : 1)) + '%';
+  if (u === '$bn') return '$' + v.toFixed(short ? 0 : 1) + 'bn';
+  if (u === '$m') return '$' + v.toFixed(short ? 0 : 1) + 'm';
+  if (u === '$k') return '$' + v.toFixed(0) + 'k';
+  if (u === '$') return '$' + Math.round(v).toLocaleString('en');
+  if (u === 'k accounts') return v >= 1000 ? (v / 1000).toFixed(2) + 'm' : v.toFixed(short ? 0 : 1) + 'k';
+  if (u === 'k trades/day') return (v / 1000).toFixed(2) + 'm';
+  if (u === 'k contracts') return (v / 1000).toFixed(1) + 'm';
+  if (u === 'm customers') return v.toFixed(1) + 'm';
+  if (u === 'm contracts') return v.toFixed(0) + 'm';
+  if (u === 'bn contracts') return v.toFixed(1) + 'bn';
+  if (u === 'customers') return Math.round(v).toLocaleString('en');
+  if (u === 'months') return v.toFixed(1) + ' mo';
+  if (u === 'stars') return v.toFixed(2);
+  if (u === 'hours') return v.toFixed(0) + 'h';
+  if (u === 'index') return v.toFixed(1);
+  if (u === 'trades/day per 1k accts') return v.toFixed(0);
+  return (+v).toLocaleString('en', {maximumFractionDigits: 1});
+}
+const pctTxt = (x, d = 0) => x == null ? '–' : (x > 0 ? '+' : '') + (x * 100).toFixed(d) + '%';
+const good = (x, dir) => x == null || dir === 'none' ? '' : ((x > 0) === (dir === 'higher') ? 'up' : 'down');
+
+/* ---------- tiny SVG chart kit ---------- */
+const tip = $('#tip');
+function showTip(e, html) { tip.innerHTML = html; tip.style.display = 'block'; const r = tip.getBoundingClientRect();
+  let x = e.pageX + 14, y = e.pageY - r.height - 10; if (x + r.width > window.scrollX + innerWidth - 8) x = e.pageX - r.width - 14; if (y < window.scrollY) y = e.pageY + 16;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px'; }
+const hideTip = () => tip.style.display = 'none';
+function nice(lo, hi, n) { const span = hi - lo || Math.abs(hi) || 1, step0 = span / n, p = 10 ** Math.floor(Math.log10(step0)), s = [1, 2, 2.5, 5, 10].map(k => k * p).find(k => k >= step0);
+  const a = Math.floor(lo / s) * s, b = Math.ceil(hi / s) * s, t = []; for (let v = a; v <= b + s / 2; v += s) t.push(+v.toFixed(10)); return t; }
+
+function chart(el, build) { const svgNS = 'http://www.w3.org/2000/svg'; el.innerHTML = ''; const s = document.createElementNS(svgNS, 'svg'); el.appendChild(s);
+  const draw = () => { const W = el.clientWidth, H = el.clientHeight; if (!W || !H) return; s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.innerHTML = build(W, H, s); };
+  if (el._ro) el._ro.disconnect(); const ro = new ResizeObserver(draw); ro.observe(el); el._ro = ro; draw(); }
+
+// cfg: {x:[labels], lines:[{v,color,dash,w}], bars:[{v,color}] (stacked +/-), band:{lo,hi}, dots:[{i,color}], yfmt, tipf(i)}
+function xy(el, cfg) {
+  chart(el, (W, H, s) => {
+    const sm = W < 520, m = {l: sm ? 44 : 56, r: 10, t: 10, b: 24}, iw = W - m.l - m.r, ih = H - m.t - m.b, n = cfg.x.length;
+    let vals = [];
+    (cfg.lines || []).forEach(l => vals.push(...l.v.filter(v => v != null)));
+    if (cfg.band) vals.push(...cfg.band.lo.filter(v => v != null), ...cfg.band.hi.filter(v => v != null));
+    if (cfg.bars) for (let i = 0; i < n; i++) { let p = 0, q = 0; cfg.bars.forEach(b => { const v = b.v[i] || 0; v > 0 ? p += v : q += v; }); vals.push(p, q); }
+    if (cfg.zero) vals.push(0);
+    let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * .06 || 1; if (!cfg.zero || lo < 0) lo -= pad; hi += pad;
+    const ticks = nice(lo, hi, sm ? 4 : 5); lo = ticks[0]; hi = ticks[ticks.length - 1];
+    const X = i => m.l + (n === 1 ? iw / 2 : (cfg.bars ? (i + .5) * iw / n : i * iw / (n - 1))), Y = v => m.t + ih - (v - lo) / (hi - lo) * ih;
+    let g = '';
+    ticks.forEach(t => { g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${t === 0 ? css('--ink') : css('--rule')}" stroke-width="1"/><text x="${m.l - 6}" y="${Y(t) + 4}" text-anchor="end" font-size="12" fill="${css('--mute')}">${esc(cfg.yfmt ? cfg.yfmt(t) : t)}</text>`; });
+    let cand = [...Array(n).keys()]; if (cfg.tickAt) cand = cand.filter(i => cfg.tickAt(cfg.x[i], i));
+    const every = Math.max(1, Math.ceil(cand.length / (sm ? 4 : 8)));
+    cand.filter((_, k) => k % every === 0).forEach(i => { const xx = X(i), an = xx > W - m.r - 28 ? 'end' : xx < m.l + 20 ? 'start' : 'middle';
+      g += `<text x="${xx}" y="${H - 6}" text-anchor="${an}" font-size="12" fill="${css('--mute')}">${esc(cfg.xlab ? cfg.xlab(cfg.x[i]) : cfg.x[i])}</text>`; });
+    if (cfg.band) { let d = ''; cfg.band.hi.forEach((v, i) => { if (v != null) d += (d ? 'L' : 'M') + X(i) + ',' + Y(v); }); for (let i = n - 1; i >= 0; i--) if (cfg.band.lo[i] != null) d += 'L' + X(i) + ',' + Y(cfg.band.lo[i]); g += `<path d="${d}Z" fill="${css('--panel')}" stroke="${css('--rule')}"/>`; }
+    if (cfg.bars) { const bw = Math.max(1, iw / n * .78); for (let i = 0; i < n; i++) { let p = 0, q = 0; cfg.bars.forEach(b => { const v = b.v[i] || 0; const y0 = v > 0 ? p : q, y1 = y0 + v; v > 0 ? p = y1 : q = y1;
+      g += `<rect x="${X(i) - bw / 2}" width="${bw}" y="${Math.min(Y(y0), Y(y1))}" height="${Math.abs(Y(y0) - Y(y1))}" fill="${b.color}"/>`; }); } }
+    (cfg.lines || []).forEach(l => { let d = ''; l.v.forEach((v, i) => { if (v == null) { if (!l.join) d += ' '; return; } d += (d && !d.endsWith(' ') ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v).toFixed(1); });
+      g += `<path d="${d}" fill="none" stroke="${l.color}" stroke-width="${l.w || 2}" ${l.dash ? 'stroke-dasharray="5 4"' : ''} stroke-linejoin="round"/>`; });
+    (cfg.dots || []).forEach(o => { if (o.v != null) g += `<circle cx="${X(o.i)}" cy="${Y(o.v)}" r="4.5" fill="${o.color}" stroke="${css('--bg')}" stroke-width="1.5"/>`; });
+    g += `<line class="guide" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" stroke="${css('--mute')}" stroke-dasharray="2 3" visibility="hidden"/><rect class="hit" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/>`;
+    queueMicrotask(() => { const hit = s.querySelector('.hit'), gd = s.querySelector('.guide'); if (!hit || !cfg.tipf) return;
+      hit.onmousemove = e => { const r = s.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width; let i = cfg.bars ? Math.floor((px - m.l) / iw * n) : Math.round((px - m.l) / iw * (n - 1)); i = Math.max(0, Math.min(n - 1, i));
+        gd.setAttribute('x1', X(i)); gd.setAttribute('x2', X(i)); gd.setAttribute('visibility', 'visible'); showTip(e, cfg.tipf(i)); };
+      hit.onmouseleave = () => { hideTip(); gd.setAttribute('visibility', 'hidden'); }; });
+    return g;
+  });
+}
+const spark = (vals, color) => { const v = vals.filter(x => x != null); if (v.length < 2) return ''; const lo = Math.min(...v), hi = Math.max(...v), W = 110, H = 28;
+  const pts = v.map((x, i) => `${(i / (v.length - 1) * (W - 4) + 2).toFixed(1)},${(H - 3 - (x - lo) / ((hi - lo) || 1) * (H - 6)).toFixed(1)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.6"/><circle cx="${pts.split(' ').pop().split(',')[0]}" cy="${pts.split(' ').pop().split(',')[1]}" r="2.5" fill="${color}"/></svg>`; };
+const statusColor = st => css({off_track:'--red', watch:'--amber', on_track:'--ok', favourable_outlier:'--blue'}[st] || '--grey');
+function periodChips(el, opts, cur, on) { el.innerHTML = opts.map(([k, l]) => `<button class="chip" data-k="${k}" aria-pressed="${k === cur}">${l}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); on(b.dataset.k); }; }
+const PERIODS = [['24', '2 years'], ['60', '5 years'], ['999', 'All']];
+
+/* ---------- header and tiles ---------- */
+$('h1').textContent = `Trading is up ${Math.round(sc.ibkr_darts.yoy_change * 100)}% because the client base grew ${Math.round(sc.ibkr_total_accounts.yoy_change * 100)}%, not because clients trade more`;
+$('#asof').textContent = 'Data as of: ' + D.meta.asof.map(a => a.source_id + ' ' + mlab(a.latest.slice(0, 7))).join(' · ') + ' · FP Trading reviews to 4 Dec 2026 · built ' + D.meta.built;
+const TILES = [['ibkr_darts', 'yoy'], ['ibkr_total_accounts', 'yoy'], ['ibkr_trades_per_account', 'yoy'], ['ibkr_margin_loans', 'pop'], ['cx_reply_rate_negative', null], ['p500_payback_months', 'yoy']];
+const tileName = {ibkr_darts: 'Trades a day (IBKR DARTs)', ibkr_total_accounts: 'Client accounts (IBKR)', ibkr_trades_per_account: 'Daily trades per 1,000 accounts', ibkr_margin_loans: 'Client margin loans (IBKR)', cx_reply_rate_negative: 'FP Trading: replies to 1-3★ reviews', p500_payback_months: 'CFD peer CAC payback (Plus500)'};
+$('#tiles').innerHTML = TILES.map(([id, k]) => { const r = sc[id]; const ch = k === 'yoy' ? r.yoy_change : k === 'pop' ? r.pop_change : null;
+  const txt = k ? `<span class="${good(ch, r.direction)}">${pctTxt(ch)}</span> ${k === 'yoy' ? 'vs a year ago' : 'vs last month'}` : `target 100%; 4-5★ reviews get 99%`;
+  return `<div class="tile"><div class="lab"><span class="dot s-${esc(r.status)}"></span>${esc(tileName[id])}</div><div class="val">${esc(fmt(r.value, r.unit))}</div><div class="chg">${txt}</div></div>`; }).join('');
+
+/* ---------- lead picture: DARTs variance ---------- */
+const VS = D.analysis.darts_variance_series;
+function drawLead(k) { const s = VS.slice(-Math.min(+k, VS.length));
+  xy($('#leadFig'), {x: s.map(r => r.m), xlab: m => k > 30 ? m.slice(0, 4) : mlab(m).replace(' 20', " '"), tickAt: m => k > 30 ? m.endsWith('-01') : true, zero: true,
+    bars: [{v: s.map(r => r.base), color: css('--slate')}, {v: s.map(r => r.rate), color: css('--red')}],
+    lines: [{v: s.map(r => r.total), color: css('--ink'), w: 1.6}], yfmt: t => (t / 1000).toFixed(1) + 'm',
+    tipf: i => `<b>${mlab(s[i].m)}</b> vs a year earlier<br>More accounts: ${(s[i].base / 1000).toFixed(2)}m<br>Activity per account: ${(s[i].rate / 1000).toFixed(2)}m<br>Total: ${(s[i].total / 1000).toFixed(2)}m trades a day`}); }
+periodChips($('#leadPeriod'), [['36', '3 years'], ['60', '5 years'], ['999', 'Since 2017']], '60', drawLead); drawLead('60');
+{ const v = D.analysis.darts_variance, y = v.yoy, mo = v.mom, mx = Math.max(Math.abs(y.base_effect), Math.abs(y.rate_effect + y.interaction), Math.abs(mo.base_effect), Math.abs(mo.rate_effect + mo.interaction));
+  const row = (l, val, col) => `<div class="brow"><span>${l}</span><b>${val >= 0 ? '+' : '−'}${(Math.abs(val) / 1000).toFixed(2)}m</b><div class="bar"><span style="left:${val >= 0 ? 50 : 50 - Math.abs(val) / mx * 50}%;width:${Math.abs(val) / mx * 50}%;background:${col}"></span></div></div>`;
+  $('#bridge').innerHTML = `<h3>Nov 2026, in trades a day</h3>
+   <p class="small" style="margin:0 0 6px">Versus Nov 2025: ${(y.from / 1000).toFixed(2)}m to ${(y.to / 1000).toFixed(2)}m</p>
+   ${row(`More accounts (${pctTxt(sc.ibkr_total_accounts.yoy_change)})`, y.base_effect, css('--slate'))}${row(`Activity per account (${pctTxt(sc.ibkr_trades_per_account.yoy_change).replace('-', '−')})`, y.rate_effect + y.interaction, css('--red'))}
+   <p class="small" style="margin:14px 0 6px">Versus Oct 2026: ${(mo.from / 1000).toFixed(2)}m to ${(mo.to / 1000).toFixed(2)}m</p>
+   ${row('More accounts', mo.base_effect, css('--slate'))}${row('Activity per account', mo.rate_effect + mo.interaction, css('--red'))}
+   <p style="font-size:15px;margin:14px 0 0">Over the year, growth came entirely from new accounts while each account traded less. In November a volatility spike (VIX average ${D.market.at(-1).vix_avg.toFixed(1)}, peak ${D.market.at(-1).vix_max.toFixed(1)}) reversed that for one month. For a broker, account growth and activation must be tracked separately.</p>`; }
+
+/* ---------- scorecard ---------- */
+const DEPTS = ['Acquisition & Partnerships', 'Client Funding & Finance', 'Trading Activity', 'Risk & Treasury', 'Customer Experience', 'Market Context'];
+let fDept = 'All', fStat = 'All';
+periodChips($('#fDept'), [['All', 'All'], ...DEPTS.map(d => [d, d])], 'All', k => { fDept = k; drawScore(); });
+periodChips($('#fStat'), [['All', 'All'], ['flag', 'Needs attention'], ['on_track', 'On track']], 'All', k => { fStat = k; drawScore(); });
+function chgCells(r) {
+  if (!(r.unit || '').startsWith('%') || r.grain === 'window') return `<td class="n ${good(r.pop_change, r.direction)}">${pctTxt(r.pop_change)}</td><td class="n ${good(r.yoy_change, r.direction)}">${pctTxt(r.yoy_change)}</td>`;
+  const ser = D.series[r.metric_id] || [], back = r.grain === 'quarter' ? 4 : 12, y = ser.length > back ? ser[ser.length - 1 - back][1] : null;
+  const pts = (a, b) => a == null || b == null ? [null, '–'] : [a - b, ((a - b) * 100 > 0 ? '+' : '') + ((a - b) * 100).toFixed(1) + ' pts'];
+  const [d1, t1] = pts(r.value, r.prev_value), [d2, t2] = pts(r.value, y);
+  return `<td class="n ${good(d1, r.direction)}">${t1}</td><td class="n ${good(d2, r.direction)}">${t2}</td>`;
+}
+function drawScore() {
+  const rows = D.scorecard.filter(r => (fDept === 'All' || r.department === fDept) && (fStat === 'All' || (fStat === 'flag' ? ['off_track', 'watch', 'favourable_outlier'].includes(r.status) : r.status === fStat)))
+    .sort((a, b) => DEPTS.indexOf(a.department) - DEPTS.indexOf(b.department));
+  let last = '';
+  $('#scoreTbl tbody').innerHTML = rows.map(r => { const ser = (D.series[r.metric_id] || []).slice(-24).map(p => p[1]);
+    const head = r.department !== last ? `<tr><td colspan="8" style="border-bottom:1px solid var(--ink);padding-top:16px"><b>${esc(r.department)}</b></td></tr>` : ''; last = r.department;
+    const per = r.grain === 'quarter' ? 'Q' + (Math.floor((+r.period_start.slice(5, 7) - 1) / 3) + 1) + ' ' + r.period_start.slice(0, 4) : r.grain === 'window' ? 'to 4 Dec' : mlab(r.period_start.slice(0, 7));
+    return head + `<tr class="click" data-m="${esc(r.metric_id)}" tabindex="0"><td><span class="dot s-${esc(r.status)}" title="${esc(STATUS[r.status])}"></span></td><td>${esc(r.metric_name)}<div class="small">${esc(STATUS[r.status])} · ${esc(r.owner_role)}</div></td><td><span class="src">${esc(r.source_id)}</span></td>
+     <td class="n"><b>${esc(fmt(r.value, r.unit))}</b><div class="small">${esc(per)}</div></td>${chgCells(r)}
+     <td class="n">${esc(fmt(r.target, r.unit))}</td><td>${spark(ser, statusColor(r.status))}</td></tr>`; }).join('');
+}
+drawScore();
+const openMetric = id => { const d = dict[id]; if (!d) return; curDept = d.department; curMetric = id; drawDept(); $('#departments').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); };
+$('#scoreTbl').addEventListener('click', e => { const tr = e.target.closest('tr[data-m]'); if (tr) openMetric(tr.dataset.m); });
+$('#scoreTbl').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-m]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openMetric(tr.dataset.m); } });
+
+/* ---------- exceptions ---------- */
+const ex = D.exceptions;
+$('#exTitle').textContent = `Exceptions this cycle: ${ex.filter(e => e.status === 'off_track').length} off track, ${ex.filter(e => e.status === 'watch').length} to watch, ${ex.filter(e => e.status === 'favourable_outlier').length} favourable outliers`;
+$('#exTbl tbody').innerHTML = ex.map(e => `<tr><td><span class="stat"><span class="dot s-${esc(e.status)}"></span>${esc(STATUS[e.status])}</span></td><td><b>${esc(e.metric_name)}</b><div class="small">${esc(e.department)} · ${esc(e.source_id)}</div></td><td>${esc(e.owner_role)}</td>
+  <td class="n">${esc(fmt(e.value, e.unit))}<div class="small">target ${esc(fmt(e.target, e.unit))}</div></td><td>${esc(e.why)}</td><td>${esc(e.action)}</td></tr>`).join('');
+
+/* ---------- departments ---------- */
+let curDept = 'Trading Activity', curMetric = 'ibkr_darts', curPer = '60';
+periodChips($('#dTabs'), DEPTS.map(d => [d, d]), curDept, k => { curDept = k; curMetric = null; drawDept(); });
+periodChips($('#dPeriod'), PERIODS, curPer, k => { curPer = k; drawDept(); });
+const CXM = [['wk_reply', 'Reply rate per week', 'reply_rate', '%', .95], ['wk_rating', 'Average rating per week', 'avg_rating', 'stars', 4.8], ['wk_hours', 'Median reply hours per week', 'median_reply_hours', 'hours', 24], ['wk_reviews', 'Reviews per week', 'reviews', 'count', null]];
+function drawCXMain() {
+  if (!CXM.find(c => c[0] === curMetric)) curMetric = 'wk_reply';
+  $('#dPeriod').style.display = 'none';
+  periodChips($('#dMetrics'), CXM.map(c => [c[0], c[1]]), curMetric, k => { curMetric = k; drawDept(); });
+  const c = CXM.find(c => c[0] === curMetric), w = D.reviews_weekly;
+  $('#dTitle').textContent = c[1] + ' (FP Trading reviews)';
+  $('#dDef').textContent = 'Weekly from public Trustpilot reviews, 7 Oct to 4 Dec 2026. Service levels agreed with the Head of Customer Support: rating 4.8+, replies to 95% of reviews (100% of 1-3★), median reply within 24 hours.';
+  xy($('#dFig'), {x: w.map(r => r.week_start), xlab: d => d.slice(8, 10) + ' ' + MON[+d.slice(5, 7) - 1], zero: c[2] === 'reviews',
+    lines: [{v: w.map(() => c[4]), color: css('--grey'), dash: 1, w: 1.5}, {v: w.map(r => r[c[2]]), color: css('--slate'), w: 2.2}],
+    yfmt: t => c[3] === 'count' ? t.toFixed(0) : fmt(t, c[3], true), tipf: i => `<b>Week of ${w[i].week_start.slice(8, 10)} ${MON[+w[i].week_start.slice(5, 7) - 1]}</b><br>${w[i].reviews} reviews · avg ${w[i].avg_rating.toFixed(2)}★<br>Replied ${(w[i].reply_rate * 100).toFixed(0)}% · median ${w[i].median_reply_hours == null ? '–' : w[i].median_reply_hours.toFixed(0) + 'h'}`});
+  $('#dNote').textContent = 'The latest week is partial and its replies are not yet due (72-hour rule), so its reply rate reads low.';
+  drawSide();
+}
+function drawDept() {
+  $('#dTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === curDept));
+  if (curDept === 'Customer Experience') return drawCXMain();
+  const ms = D.dictionary.filter(d => d.department === curDept && D.series[d.metric_id]);
+  if (!curMetric || !ms.find(m => m.metric_id === curMetric)) curMetric = ms[0]?.metric_id;
+  const SRC = {IBKR: 'IBKR', HOOD: 'Robinhood', PLUS: 'Plus500', FRED: 'FRED'};
+  periodChips($('#dMetrics'), ms.map(m => [m.metric_id, m.metric_name + ' · ' + SRC[m.source_id]]), curMetric, k => { curMetric = k; drawDept(); });
+  $('#dPeriod').style.display = ''; $('#dExtra').innerHTML = '';
+  const d = dict[curMetric], ser = D.series[curMetric] || [], s = ser.slice(-Math.min(+curPer, ser.length)), q = d.grain === 'quarter';
+  $('#dTitle').textContent = d.metric_name + ', ' + ({IBKR: 'Interactive Brokers', HOOD: 'Robinhood', PLUS: 'Plus500', FRED: 'FRED'}[d.source_id]);
+  $('#dDef').textContent = d.definition + '. Formula: ' + d.formula + '. Owner: ' + d.owner_role + '. Source: ' + d.source_id + '.';
+  const xl = m => q ? 'Q' + (Math.floor((+m.slice(5, 7) - 1) / 3) + 1) + " '" + m.slice(2, 4) : (s.length > 30 ? m.slice(0, 4) : mlab(m).replace(' 20', " '"));
+  xy($('#dFig'), {x: s.map(p => p[0]), xlab: xl, tickAt: m => q || s.length <= 30 ? true : m.endsWith('-01'), zero: false,
+    lines: [{v: s.map(p => d.status_basis === 'level' || d.status_basis === 'mom_change' ? p[2] : null), color: css('--grey'), dash: 1, w: 1.5}, {v: s.map(p => p[1]), color: css('--slate'), w: 2.2}],
+    dots: s.map((p, i) => ['off_track', 'watch'].includes(p[3]) ? {i, v: p[1], color: statusColor(p[3])} : null).filter(Boolean),
+    yfmt: t => fmt(t, d.unit, true), tipf: i => `<b>${esc(q ? xl(s[i][0]) : mlab(s[i][0]))}</b><br>${esc(fmt(s[i][1], d.unit))}${s[i][2] != null && d.target_rule !== 'context' ? '<br>Target ' + esc(fmt(s[i][2], d.unit)) : ''}<br>${esc(STATUS[s[i][3]] || '')}`});
+  const notes = {ibkr_net_new_accounts: 'Source notes: Mar 2025 net new excludes 13.3k escheated accounts; Sep 2025 excludes 38.8k accounts that left with an introducing broker (Futu); Nov 2024 total accounts adjusted down 9.1k.',
+    rh_net_deposits: 'Definition changes: Bitstamp from Jun 2025, TradePMR from Mar 2026, WonderFi from Jun 2026, Trump Account contributions from Jul 2026.', rh_nd_growth_ann: 'Same definition changes as net deposits.',
+    rh_funded_customers: 'Jun 2026 includes about 300k WonderFi customers from the acquisition.', rh_cash_sweep: 'Feb 2026: over $6bn moved from cash sweep to free credit balances after a programme change.'};
+  $('#dNote').textContent = (notes[curMetric] || '') + (d.target_rule === 'trailing_mean' ? ' Target line: average of the previous 12 periods' + (d.status_basis === 'mom_change' ? ' applied to the monthly change.' : '.') : '');
+  drawSide();
+}
+const hbars = (rows, max, f) => rows.map(r => `<div class="hrow"><span>${esc(r[0])}</span><div class="b"><span style="width:${Math.max(1, r[1] / max * 100)}%;${r[3] ? 'background:' + r[3] : ''}"></span></div><b>${esc(f(r[1], r[2]))}</b></div>`).join('');
+function drawSide() {
+  const el = $('#dSide'), A = D.analysis;
+  if (curDept === 'Acquisition & Partnerships') { const p = A.p500, mx = Math.max(...p.map(r => r.auac_usd));
+    el.innerHTML = `<h3>CFD peer: cost to acquire a funded customer</h3><p class="small">Plus500 quarterly AUAC and months of revenue per active customer needed to repay it. The benchmark for FP Trading's IB and affiliate cost per funded client.</p>${hbars(p.map(r => [r.period, r.auac_usd, r.payback]), mx * 1.05, (v, pb) => '$' + v.toLocaleString('en') + ' · ' + pb.toFixed(1) + ' mo')}
+    <p class="small">Q3 2026: ${p.at(-1).new_customers.toLocaleString('en')} new customers at $${p.at(-1).auac_usd.toLocaleString('en')} each, implied acquisition spend $${p.at(-1).acq_spend_musd.toFixed(1)}m.</p>`; }
+  else if (curDept === 'Client Funding & Finance') { const h = D.hood, mx = Math.max(...h.map(r => r.net_deposits_bn));
+    el.innerHTML = `<h3>Net deposits by month (Robinhood)</h3><p class="small">October's $15.1bn sits five standard deviations above the trailing average and arrived after three definition changes. Treat as unexplained until split by channel.</p>${hbars(h.slice(-12).map(r => [mlab(r.month_start.slice(0, 7)), r.net_deposits_bn, null, r.net_deposits_bn > 12 ? css('--blue') : null]), mx, v => '$' + v.toFixed(1) + 'bn')}`; }
+  else if (curDept === 'Trading Activity') { drawProduct(el); }
+  else if (curDept === 'Risk & Treasury') { const mv = A.margin_variance;
+    el.innerHTML = `<h3>Why margin loans fell in November</h3><p class="small">Bridge from October to November, IBKR, $bn.</p>${bridgeRows([['October', mv.from, 'base'], ['Lower market value', mv.base_effect], ['Clients cut leverage', mv.rate_effect + mv.interaction], ['November', mv.to, 'base']])}
+     <p class="small">Leverage fell from ${(mv.lev_from * 100).toFixed(1)}% to ${(mv.lev_to * 100).toFixed(1)}% of client equity. Across 2016 to 2026, months when the VIX rises tend to see leverage fall (elasticity ${A.vix_leverage_elasticity.beta.toFixed(2)}).</p>`; }
+  else if (curDept === 'Customer Experience') { drawCX(el); }
+  else { const mk = D.market.slice(-Math.min(+curPer, D.market.length));
+    el.innerHTML = `<h3>Volatility across asset classes</h3><p class="small">Monthly realised volatility, annualised: FX (EUR/USD) and crypto (Bitcoin), the two CFD asset classes FP Trading clients trade most alongside indices.</p><div class="fig" id="mkFig" style="min-height:240px"></div><div class="legend"><span><i style="background:var(--slate)"></i>EUR/USD</span><span><i style="background:var(--red)"></i>Bitcoin</span></div>`;
+    xy($('#mkFig'), {x: mk.map(r => r.month_start.slice(0, 7)), xlab: m => m.slice(0, 4), lines: [{v: mk.map(r => r.eurusd_vol), color: css('--slate')}, {v: mk.map(r => r.btc_vol), color: css('--red')}], yfmt: t => (t * 100).toFixed(0) + '%', zero: true,
+      tipf: i => `<b>${mlab(mk[i].month_start.slice(0, 7))}</b><br>EUR/USD ${(mk[i].eurusd_vol * 100).toFixed(1)}%<br>Bitcoin ${(mk[i].btc_vol * 100).toFixed(1)}%<br>VIX avg ${mk[i].vix_avg.toFixed(1)}`}); }
+}
+function bridgeRows(steps) { const mx = Math.max(...steps.map(s => Math.abs(s[1]))); let run = 0;
+  return steps.map(s => { let left, w, col; if (s[2] === 'base') { run = s[1]; left = 0; w = s[1] / mx * 100; col = css('--slate'); } else { const a = run, b = run + s[1]; left = Math.min(a, b) / mx * 100; w = Math.abs(s[1]) / mx * 100; col = css('--red'); run = b; }
+    return `<div class="brow"><span>${esc(s[0])}</span><b>${s[2] === 'base' ? '$' + s[1].toFixed(1) + 'bn' : (s[1] >= 0 ? '+' : '−') + '$' + Math.abs(s[1]).toFixed(1) + 'bn'}</b><div class="bar"><span style="left:${left}%;width:${w}%;background:${col}"></span></div></div>`; }).join(''); }
+function drawProduct(el) {
+  el.innerHTML = `<h3>Product mix, indexed</h3><p class="small">Each product's volume indexed to 100 at the start of the window, so different units compare.</p><div class="chips" id="pSrc"></div><div class="fig" id="pFig" style="min-height:240px"></div><div class="legend" id="pLeg"></div>`;
+  const P = {IBKR: [['Options', 'options_contracts_k', '--slate'], ['Futures', 'futures_contracts_k', '--red'], ['Stock shares', 'stock_shares_k', '--grey']], HOOD: [['Equity', 'equity_volume_bn', '--slate'], ['Options', 'options_contracts_m', '--grey'], ['Crypto', 'crypto_volume_bn', '--red'], ['Event contracts', 'event_contracts_bn', '--amber']]};
+  const go = src => { const rows = (src === 'IBKR' ? D.ibkr : D.hood).slice(src === 'IBKR' ? -Math.min(+curPer, D.ibkr.length) : 0), base = rows[0];
+    $('#pLeg').innerHTML = P[src].map(p => `<span><i style="background:var(${p[2]})"></i>${p[0]}</span>`).join('');
+    xy($('#pFig'), {x: rows.map(r => r.month_start.slice(0, 7)), xlab: m => rows.length > 30 ? m.slice(0, 4) : mlab(m).replace(' 20', " '"), lines: P[src].map(p => ({v: rows.map(r => r[p[1]] && base[p[1]] ? r[p[1]] / base[p[1]] * 100 : null), color: css(p[2])})), yfmt: t => t.toFixed(0),
+      tipf: i => `<b>${mlab(rows[i].month_start.slice(0, 7))}</b>` + P[src].map(p => `<br>${p[0]}: ${rows[i][p[1]] && base[p[1]] ? (rows[i][p[1]] / base[p[1]] * 100).toFixed(0) : '–'}`).join('')}); };
+  periodChips($('#pSrc'), [['IBKR', 'IBKR'], ['HOOD', 'Robinhood (incl. crypto)']], 'IBKR', go); go('IBKR');
+}
+let cxCountry = 'All';
+function drawCX(el) { const A = D.analysis, rs = A.cx_reply_by_star, ct = A.cx_by_country.filter(c => c.reviews >= 4);
+  el.innerHTML = `<h3>Reply rate by star rating</h3><p class="small">FP Trading reviews older than 72 hours, 7 Oct to 1 Dec 2026.</p>${hbars(rs.slice().reverse().map(r => [r.rating + '★ (' + r.reviews + ')', r.replied, null, r.rating <= 3 ? css('--red') : css('--ok')]), 1, v => (v * 100).toFixed(0) + '%')}
+   <h3 style="margin-top:18px">By reviewer country</h3><p class="small">Countries with 4 or more reviews; click one to filter the weekly chart.</p>
+   <div class="scroll"><table id="ctTbl"><thead><tr><th>Country</th><th class="n">Reviews</th><th class="n">Avg ★</th><th class="n">1-3★</th><th class="n">Replied</th></tr></thead><tbody>${ct.map(c => `<tr class="click" data-c="${esc(c.country)}" tabindex="0"><td>${esc(c.country)}</td><td class="n">${c.reviews}</td><td class="n">${c.avg.toFixed(2)}</td><td class="n">${(c.neg * 100).toFixed(0)}%</td><td class="n">${(c.reply * 100).toFixed(0)}%</td></tr>`).join('')}</tbody></table></div>
+   <p class="small">UK reviewers are the least satisfied in this window (3 of 18 rated 1-3★), a lead worth checking against complaints data.</p>`;
+  const TL = {onboarding_kyc: 'Account opening and verification', support_staff: 'Support staff', funding_withdrawal: 'Deposits and withdrawals', platform_app: 'Platform and app', execution_pricing: 'Execution and pricing', education: 'Education'};
+  $('#dExtra').innerHTML = `<div class="two" style="margin-top:18px"><div><h3>Weekly reviews <span class="small" id="cxLab"></span></h3><div class="fig" id="cxFig" style="min-height:200px"></div><div class="legend"><span><i style="background:var(--slate)"></i>Rated 4-5★</span><span><i style="background:var(--red)"></i>Rated 1-3★</span></div></div>
+   <div><h3>What reviews mention</h3><p class="small">Keyword topics, share of all reviews vs share of the ${A.cx_topics[0].n_negative} rated 1-3★. Small sample: leads, not proof.</p>${A.cx_topics.filter(t => t.share_all > .01).map(t => `<div style="font-size:14px;margin-top:8px">${esc(TL[t.topic])}</div>` + hbars([['All reviews', t.share_all, null, css('--slate')], ['Rated 1-3★', t.share_negative, null, css('--red')]], 1, v => (v * 100).toFixed(0) + '%')).join('')}</div></div>`;
+  const wk = () => { const R = D.reviews.filter(r => cxCountry === 'All' || r.country === cxCountry), weeks = [...new Set(D.reviews_weekly.map(w => w.week_start))];
+    const wOf = d => { const t = new Date(d + 'T00:00:00Z'), day = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - day); return t.toISOString().slice(0, 10); };
+    const pos = weeks.map(w => R.filter(r => wOf(r.review_date) === w && r.rating > 3).length), neg = weeks.map(w => R.filter(r => wOf(r.review_date) === w && r.rating <= 3).length);
+    $('#cxLab').textContent = cxCountry === 'All' ? '(all countries)' : '(' + cxCountry + ', click again for all)';
+    xy($('#cxFig'), {x: weeks, xlab: w => w.slice(8, 10) + ' ' + MON[+w.slice(5, 7) - 1], zero: true, bars: [{v: pos, color: css('--slate')}, {v: neg, color: css('--red')}], yfmt: t => t.toFixed(0),
+      tipf: i => `<b>Week of ${weeks[i].slice(8, 10)} ${MON[+weeks[i].slice(5, 7) - 1]}</b><br>4-5★: ${pos[i]}<br>1-3★: ${neg[i]}`}); };
+  wk();
+  $('#ctTbl').onclick = e => { const tr = e.target.closest('tr[data-c]'); if (!tr) return; cxCountry = cxCountry === tr.dataset.c ? 'All' : tr.dataset.c; wk(); };
+  $('#ctTbl').onkeydown = e => { if (e.key === 'Enter') $('#ctTbl').onclick(e); };
+}
+drawDept();
+
+/* ---------- root cause ---------- */
+{ const A = D.analysis, el = A.vix_elasticity, pts = A.vix_scatter;
+  $('#elText').textContent = `A 10% rise in the VIX goes with about ${(el.beta * 10).toFixed(1)}% more trades per account in the same month (elasticity ${el.beta.toFixed(2)}, standard error ${el.se.toFixed(2)}, R² ${el.r2.toFixed(2)}, ${el.n} months). Volatility explains a fifth of the monthly swings; the rest is news, products and seasonality.`;
+  chart($('#elFig'), (W, H) => { const sm = W < 520, m = {l: sm ? 40 : 50, r: 24, t: 22, b: 26}, iw = W - m.l - m.r, ih = H - m.t - m.b;
+    const xs = pts.map(p => p.x), ys = pts.map(p => p.y), xt = nice(Math.min(...xs), Math.max(...xs), 5), yt = nice(Math.min(...ys), Math.max(...ys), 5);
+    const X = v => m.l + (v - xt[0]) / (xt.at(-1) - xt[0]) * iw, Y = v => m.t + ih - (v - yt[0]) / (yt.at(-1) - yt[0]) * ih;
+    let g = yt.map(t => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${t === 0 ? css('--ink') : css('--rule')}"/><text x="${m.l - 6}" y="${Y(t) + 4}" font-size="12" text-anchor="end" fill="${css('--mute')}">${(t * 100).toFixed(0)}%</text>`).join('');
+    g += xt.map(t => `<text x="${X(t)}" y="${H - 12}" font-size="12" text-anchor="middle" fill="${css('--mute')}">${(t * 100).toFixed(0)}%</text>`).join('') + `<text x="${W - m.r}" y="12" font-size="12" text-anchor="end" fill="${css('--mute')}">x: change in VIX · y: change in trades per account</text>`;
+    const a = ys.reduce((s, v) => s + v, 0) / ys.length - el.beta * xs.reduce((s, v) => s + v, 0) / xs.length;
+    g += pts.map(p => `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3.5" fill="${p.m >= '2026' ? css('--red') : css('--slate')}" fill-opacity="${p.m >= '2026' ? .9 : .45}"><title>${p.m}: VIX ${(p.x * 100).toFixed(0)}%, trades/account ${(p.y * 100).toFixed(0)}%</title></circle>`).join('');
+    g += `<line x1="${X(xt[0])}" x2="${X(xt.at(-1))}" y1="${Y(a + el.beta * xt[0])}" y2="${Y(a + el.beta * xt.at(-1))}" stroke="${css('--ink')}" stroke-width="2"/>`;
+    return g; });
+  const mv = A.margin_variance;
+  $('#mBridge').innerHTML = bridgeRows([['October', mv.from, 'base'], ['Lower market value', mv.base_effect], ['Clients cut leverage', mv.rate_effect + mv.interaction], ['November', mv.to, 'base']]);
+  const p3 = A.p500.at(-1), p0 = A.p500.at(-5);
+  $('#links').innerHTML = `<p>Robinhood crypto volume and Bitcoin volatility: correlation ${A.crypto_vs_btcvol.corr_log.toFixed(2)} over ${A.crypto_vs_btcvol.n} months. A weak link: volatility alone does not explain crypto volumes, so product, pricing and promotion data are needed before acting.</p><p>CFD peer, ${esc(p3.period)} vs ${esc(p0.period)}: acquisition cost ${pctTxt(p3.auac_usd / p0.auac_usd - 1)}, new customers ${pctTxt(p3.new_customers / p0.new_customers - 1)}, implied acquisition spend ${pctTxt(p3.acq_spend_musd / p0.acq_spend_musd - 1)} ($${p0.acq_spend_musd.toFixed(1)}m to $${p3.acq_spend_musd.toFixed(1)}m). More customers for little extra spend.</p><p>Leverage: VIX up 10% goes with about ${Math.abs(A.vix_leverage_elasticity.beta * 10).toFixed(1)}% lower margin-to-equity (n=${A.vix_leverage_elasticity.n}).</p>`;
+  $('#recs').innerHTML = D.recommendations.map(r => `<div class="rec"><div class="rk">${r.rank}</div><h3>${esc(r.title)}</h3><p class="meta">${esc(r.department)} · ${esc(r.owner)} · effort ${esc(r.effort)}, impact ${esc(r.impact)}</p><p>${esc(r.evidence)}</p><p><b>Action:</b> ${esc(r.action)}</p><p class="meta">Measured by: ${esc(r.kpi)}</p></div>`).join('');
+  const fu = [[D.recommendations[0], 'Reply rate on 1-3★ reviews', fmt(sc.cx_reply_rate_negative.value, '%'), '100% within 24h', 'Weekly'],
+    [D.recommendations[1], 'Activation rate by cohort (internal data)', 'Peer: trades per account −11% YoY', 'Set after first cohort read', 'Monthly'],
+    [D.recommendations[2], 'Support reply time on VIX > 25 days', fmt(sc.cx_median_reply_hours.value, 'hours') + ' median', '24h even on spike days', 'After each spike'],
+    [D.recommendations[3], 'KPIs with owner, definition, change log', D.dictionary.length + ' of ' + D.dictionary.length + ' in this prototype', '100% in production', 'Quarterly'],
+    [D.recommendations[4], 'CAC payback by channel', 'Peer: ' + fmt(sc.p500_payback_months.value, 'months'), 'Ceiling agreed per channel', 'Monthly']];
+  $('#follow tbody').innerHTML = fu.map(f => `<tr><td>${esc(f[0].title)}</td><td>${esc(f[0].owner)}</td><td>${esc(f[1])}</td><td class="n">${esc(f[2])}</td><td class="n">${esc(f[3])}</td><td>${esc(f[4])}</td></tr>`).join('');
+}
+
+/* ---------- forecast ---------- */
+{ const F = D.analysis.forecast, B = D.analysis.forecast_backtest, h = F.history, r = F.rows, x = [...h.map(p => p.m), ...r.map(p => p.m)], nH = h.length;
+  const pad = a => [...Array(nH - 1).fill(null), h.at(-1).darts, ...a];
+  $('#fcTitle').textContent = `December outlook: about ${(r[0].base / 1000).toFixed(1)}m trades a day, with a seasonal dip after November's spike`;
+  $('#fcDek').textContent = `IBKR DARTs, three months ahead. Activity per account is modelled from last month's level, the change in the VIX and January and December effects (fitted from ${F.fit_from}); accounts grow at the last six months' run-rate of ${F.net_new_run_rate_k.toFixed(0)}k a month. Scenarios hold the VIX at 15, ${F.scenario_vix.base.toFixed(1)} (12-month average) or 30.`;
+  xy($('#fcFig'), {x, xlab: m => mlab(m).replace(' 20', " '"), band: {lo: pad(r.map(p => p.low80)), hi: pad(r.map(p => p.high80))},
+    lines: [{v: [...h.map(p => p.darts), ...r.map(() => null)], color: css('--slate'), w: 2.2}, {v: pad(r.map(p => p.calm)), color: css('--ok'), w: 1.6}, {v: pad(r.map(p => p.stress)), color: css('--red'), w: 1.6}, {v: pad(r.map(p => p.base)), color: css('--ink'), w: 2}],
+    yfmt: t => (t / 1000).toFixed(1) + 'm', tipf: i => i < nH ? `<b>${mlab(x[i])}</b><br>Actual ${(h[i].darts / 1000).toFixed(2)}m` : (p => `<b>${mlab(x[i])}</b><br>Base ${(p.base / 1000).toFixed(2)}m (80%: ${(p.low80 / 1000).toFixed(2)}m to ${(p.high80 / 1000).toFixed(2)}m)<br>Calm ${(p.calm / 1000).toFixed(2)}m · Stress ${(p.stress / 1000).toFixed(2)}m`)(r[i - nH])});
+  $('#fcTbl tbody').innerHTML = r.map(p => `<tr><td>${mlab(p.m)}</td><td class="n">${(p.accounts_k / 1000).toFixed(2)}m</td><td class="n">${(p.calm / 1000).toFixed(2)}m</td><td class="n"><b>${(p.base / 1000).toFixed(2)}m</b></td><td class="n">${(p.low80 / 1000).toFixed(2)}m to ${(p.high80 / 1000).toFixed(2)}m</td><td class="n">${(p.stress / 1000).toFixed(2)}m</td></tr>`).join('');
+  const br = B.rows;
+  xy($('#btFig'), {x: br.map(p => p.m), xlab: m => mlab(m).replace(' 20', " '"), lines: [{v: br.map(p => p.naive), color: css('--grey'), w: 1.5, dash: 1}, {v: br.map(p => p.model), color: css('--red'), w: 1.8}, {v: br.map(p => p.actual), color: css('--slate'), w: 2.2}],
+    yfmt: t => (t / 1000).toFixed(1) + 'm', tipf: i => `<b>${mlab(br[i].m)}</b><br>Actual ${(br[i].actual / 1000).toFixed(2)}m<br>Model ${(br[i].model / 1000).toFixed(2)}m<br>Naive ${(br[i].naive / 1000).toFixed(2)}m`});
+  $('#btText').textContent = `Backtest, one month ahead over the last 12 months: average error ${(B.mape_model * 100).toFixed(1)}% for the model against ${(B.mape_naive * 100).toFixed(1)}% for "same as last month", about ${Math.round((1 - B.mape_model / B.mape_naive) * 100)}% fewer errors. The month's average VIX is treated as known, so in live use the scenarios carry the uncertainty.`;
+}
+
+/* ---------- data quality ---------- */
+{ const q = D.dq, c = s => q.filter(r => r.status === s).length;
+  $('#gateTxt').textContent = q.length + ' tests; any fail stops the run';
+  $('#dqCounts').innerHTML = `<span><span class="dot s-on_track"></span> ${c('pass')} passed</span><span><span class="dot s-watch"></span> ${c('warn')} handled warnings</span><span><span class="dot s-off_track"></span> ${c('fail')} failed</span>`;
+  $('#dqTbl tbody').innerHTML = q.map(r => `<tr><td>${esc(r.check_id)}</td><td><span class="stat"><span class="dot ${r.status === 'pass' ? 's-on_track' : r.status === 'warn' ? 's-watch' : 's-off_track'}"></span>${esc(r.status)}</span></td><td>${esc(r.source_id)}</td><td>${esc(r.category)}</td><td>${esc(r.check_name)}</td><td>${esc(r.detail)}</td></tr>`).join(''); }
+
+/* ---------- dictionary ---------- */
+function drawDict(f = '') { const t = f.toLowerCase();
+  $('#dicTbl tbody').innerHTML = D.dictionary.filter(d => !t || (d.metric_name + d.definition + d.department + d.metric_id).toLowerCase().includes(t)).map(d => `<tr><td><b>${esc(d.metric_name)}</b><div class="small">${esc(d.metric_id)} · ${esc(d.unit)}</div></td><td>${esc(d.department)}<div class="small">${esc(d.owner_role)}</div></td><td>${esc(d.definition)}</td><td><code>${esc(d.formula)}</code></td>
+   <td>${d.target_rule === 'fixed' ? esc(`Fixed: target ${fmt(d.target_value, d.unit)}, watch ${d.direction === 'higher' ? 'below' : 'above'} ${fmt(d.amber_threshold, d.unit)}, off track ${d.direction === 'higher' ? 'below' : 'above'} ${fmt(d.red_threshold, d.unit)}`) : d.target_rule === 'context' ? 'Context only' : esc(`Trailing 12-period average${d.status_basis === 'mom_change' ? ' of monthly change' : ''}; watch at 1 sd, off track at 2 sd (${d.direction} is better)`)}</td><td>${esc(d.refresh)}</td></tr>`).join(''); }
+drawDict(); $('#dSearch').addEventListener('input', e => drawDict(e.target.value));
+
+/* ---------- tools ---------- */
+{ const bi = D.tools.filter(t => t.layer === 'BI' && t.monthly_cost_scenario_usd), mx = Math.max(...bi.map(t => +t.monthly_cost_scenario_usd));
+  $('#toolBars').innerHTML = hbars(bi.map(t => [t.tool.split(' (')[0], +t.monthly_cost_scenario_usd, null, t.tool.startsWith('Power BI') ? css('--red') : css('--slate')]), mx, v => '$' + v.toLocaleString('en') + '/mo');
+  $('#toolTbl tbody').innerHTML = D.tools.map(t => `<tr><td>${esc(t.layer)}</td><td><b>${esc(t.tool)}</b><div class="small"><a href="${esc(t.source_url)}">pricing source</a></div></td><td>${esc(t.list_price)}</td><td>${esc(t.scalability)}</td><td>${esc(t.ease_of_use)}</td><td>${esc(t.fit_with_broker_stack)}</td><td>${esc(t.uae_data_residency)}</td></tr>`).join(''); }
+
+/* ---------- reports and sources ---------- */
+{ const A = D.analysis, dv = A.darts_variance, F = A.forecast.rows[0], B = A.forecast_backtest;
+  const h = [`Trading activity is growing because the client base is, not because clients trade more: account growth added ${(dv.yoy.base_effect / 1000).toFixed(2)}m trades a day year on year; lower activity per account took away ${(-(dv.yoy.rate_effect + dv.yoy.interaction) / 1000).toFixed(2)}m.`,
+    `November's volatility shock lifted trading ${Math.round(dv.mom.total / dv.mom.from * 100)}% month on month and cut margin loans by $${(-A.margin_variance.total).toFixed(1)}bn, mostly clients deleveraging.`,
+    `Customer support answers praise, not complaints: ${A.cx_reply_hours_by_group.negative_replied} of ${A.cx_reply_hours_by_group.negative_total} low-rated FP Trading reviews received a public reply.`,
+    `December base case: ${(F.base / 1000).toFixed(2)}m trades a day (80% range ${(F.low80 / 1000).toFixed(2)}m to ${(F.high80 / 1000).toFixed(2)}m). Model error ${(B.mape_model * 100).toFixed(1)}% vs ${(B.mape_naive * 100).toFixed(1)}% naive.`];
+  $('#headlines').innerHTML = h.map(x => `<li style="margin:8px 0">${esc(x)}</li>`).join('');
+  $('#srcList').innerHTML = D.sources.map(s => `<li><b>${esc(s.publisher)}</b>: ${esc(s.document)} (<a href="${esc(s.url)}">${esc(s.url.replace('https://', ''))}</a>), published ${esc(s.publication_lag.toLowerCase())}.</li>`).join('') +
+    `<li><b>Plus500 releases used:</b> <a href="https://cdn.plus500.com/Media/Investors/Reports/Plus500_Trading_Update_Q12026.pdf">Q1 2026</a>, <a href="https://www.londonstockexchange.com/en/news/article/PLUS/plus500-h1-2026-interim-results/17729354">H1 2026</a>, <a href="https://cdn.plus500.com/Media/Investors/Reports/Plus500_Trading_Update_Q32026.pdf">Q3 2026</a>.</li>`; }
+
+/* redraw charts when the theme changes */
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => location.reload());
+}
+</script>
+</body>
+</html>
