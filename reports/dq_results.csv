@@ -1,0 +1,27 @@
+check_id,source_id,category,check_name,status,detail
+IB-01,IBKR,Completeness,Monthly series has no gaps,pass,"131 months, Jan 2016 to Nov 2026"
+IB-02,IBKR,Validity,Source row labels match expected fields,warn,"4 shifted labels found in the source file (years 2025, 2018); rows mapped by position and proven by IB-03"
+IB-03,IBKR,Accuracy,Client credits = FDIC credits + credits held at broker (within rounding),pass,0 of 131 months break the identity
+IB-04,IBKR,Consistency,Net new accounts = change in total accounts,warn,"1 month(s) differ by more than 150 accounts: Nov 2024 (9.1k, explained by source note)"
+IB-07,IBKR,Consistency,Net new accounts understate gross openings in two months (source footnotes),warn,Mar 2025: 13.3k accounts escheated to authorities; Sep 2025: 38.8k accounts left with an introducing broker (Futu). Acquisition KPIs annotate both months.
+IB-05,IBKR,Accuracy,"Nov 2026 year-on-year changes match the press release (DARTs 21%, accounts 35%, equity 17%, margin 10%, credits 14%)",pass,"Recomputed: DARTs 20.8%, accounts 35.2%, equity 16.9%, margin 10.2%, credits 14.0%"
+IB-06,IBKR,Validity,US trading days between 18 and 23,pass,Range 18.5 to 23.0
+RH-01,HOOD,Consistency,Months printed in more than one release agree,pass,44 month-metric pairs printed twice; 0 disagree
+RH-02,HOOD,Accuracy,"Average daily volume = volume / trading days (equity, options, crypto)",pass,0 of 18 months outside 2% rounding tolerance
+RH-03,HOOD,Accuracy,Crypto volume = app + Bitstamp,pass,0 of 18 months break the sum
+RH-04,HOOD,Completeness,Monthly series has no gaps,pass,"18 months, May 2025 to Oct 2026"
+RH-05,HOOD,Consistency,Metric definition changes logged (break in like-for-like comparisons),warn,Bitstamp in net deposits from Jun 2025; Robinhood Banking in cash sweep from Dec 2025; $6bn+ cash sweep moved to free credit Feb 2026; TradePMR from Mar 2026; WonderFi from Jun 2026 (~300k funded customers); Trump Accounts in platform assets and net deposits from Jul 2026
+RH-06,HOOD,Accuracy,Oct 2026 net deposit growth matches release text (46% annualised),pass,Recomputed 45.8%
+RH-07,HOOD,Validity,Funded customers never fall month on month,warn,Nov 2025 (-200.0k)
+P5-01,PLUS,Consistency,"Quarters add up to half-year and nine-month totals (revenue, EBITDA, new customers)",pass,Largest gap 0.0 across 13 tests
+P5-02,PLUS,Accuracy,ARPU = revenue / active customers,pass,Largest gap 0.03% over 11 periods
+P5-03,PLUS,Accuracy,Nine-month AUAC = new-customer-weighted average of quarterly AUAC,pass,2025: 1268.0 vs reported 1268; 2026: 1206.0 vs reported 1206
+P5-04,PLUS,Consistency,Active customers are not additive across quarters (unique-customer count),warn,"H1 2026 active 197,294 vs Q1+Q2 sum 288917: never sum this metric; dashboard shows it per period only"
+MK-01,FRED,Completeness,Missing-day markers (holidays) excluded: DEXUSEU,pass,121 of 2842 days carry FRED's missing marker; last observation 2026-11-23
+MK-01,FRED,Completeness,Missing-day markers (holidays) excluded: SP500,pass,96 of 2609 days carry FRED's missing marker; last observation 2026-12-03
+MK-01,FRED,Completeness,Missing-day markers (holidays) excluded: VIXCLS,pass,70 of 2850 days carry FRED's missing marker; last observation 2026-12-03
+MK-01,FRED,Completeness,Missing-day markers (holidays) excluded: CBBTCUSD,pass,1 of 3990 days carry FRED's missing marker; last observation 2026-12-03
+CX-01,FPTP,Validity,"One row per review, ratings 1 to 5, replies after reviews",pass,"196 reviews, 196 distinct keys"
+CX-02,FPTP,Completeness,Sample coverage of the public review history,warn,196 of 977 all-time reviews (07 Oct to 04 Dec 2026). Trustpilot shows signed-out visitors 10 pages; up to 4 recent non-English reviews were not visible. Trend KPIs use this window only.
+CX-03,FPTP,Validity,Sample star mix resembles the all-time profile,pass,5-star share: sample 94.9% vs all-time 95.5%
+CX-04,FPTP,Timeliness,Right-censoring rule: reply KPIs exclude reviews under 72 hours old,pass,9 recent reviews held back from reply-rate KPIs
