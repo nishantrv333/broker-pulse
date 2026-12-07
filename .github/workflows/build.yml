@@ -1,0 +1,39 @@
+# Rebuilds the whole project from the raw files on every push and proves it still runs:
+# parse -> SQL layers -> data-quality gate -> analysis -> dashboard data, reports and presentation.
+# The build fails if any data-quality check fails. Read-only: it never commits anything.
+name: build
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Rebuild warehouse, run quality gate, analysis and reports
+        run: python pipeline/build.py
+      - name: Rebuild presentation
+        run: python presentation/build_presentation.py
+      - name: Write build summary
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import csv
+          from collections import Counter
+          dq = Counter(r["status"] for r in csv.DictReader(open("reports/dq_results.csv")))
+          ex = Counter(r["status"] for r in csv.DictReader(open("reports/exceptions.csv")))
+          print("## Broker Pulse build")
+          print("| Data-quality checks | pass | warn | fail |")
+          print("|---|---|---|---|")
+          print(f"| {sum(dq.values())} | {dq['pass']} | {dq['warn']} | {dq['fail']} |")
+          print()
+          print(f"**Exceptions this cycle:** {sum(ex.values())} "
+                f"({ex['off_track']} off track, {ex['watch']} watch, {ex['favourable_outlier']} favourable outliers)")
+          PY
